@@ -10,8 +10,10 @@ import {
   Gift,
   LogIn,
   Megaphone,
+  Moon,
   Settings,
   Shield,
+  Sun,
   User,
 } from 'lucide-react';
 import {
@@ -1282,6 +1284,21 @@ export default function App() {
                 aria-label="Przełącz muzykę w tle"
               >
                 {musicOn ? <Music className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleUpdateSettings({ theme: save.settings.theme === 'dark' ? 'light' : 'dark' })
+                }
+                className={`p-1.5 sm:p-2 rounded-lg border cursor-pointer transition-colors ${
+                  save.settings.theme === 'dark'
+                    ? 'bg-amber-300 border-slate-900 text-slate-950'
+                    : 'bg-slate-100 border-slate-300 text-slate-700 hover:border-slate-900'
+                }`}
+                title={save.settings.theme === 'dark' ? 'Przełącz na jasny motyw' : 'Przełącz na ciemny motyw'}
+                aria-label="Przełącz motyw jasny lub ciemny"
+              >
+                {save.settings.theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
               <button
                 type="button"
