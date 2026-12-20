@@ -1,0 +1,1259 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: "Bricolage Grotesque", sans-serif;
+    --font-body: "Plus Jakarta Sans", sans-serif;
+    --font-mono: "JetBrains Mono", monospace;
+    color-scheme: light;
+  }
+
+  html.theme-dark {
+    color-scheme: dark;
+  }
+
+  html, body {
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background-color: #eef1f6;
+    color: #111827;
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+
+  html.theme-dark body {
+    background-color: #060b16;
+    color: #f1f5f9;
+  }
+
+  html.view-collection body {
+    background-color: #ffffff;
+    color: #0f172a;
+  }
+
+  html.theme-dark.view-collection body {
+    background-color: #000000;
+    color: #f8fafc;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-nums {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Crafted sunlit notebook paper backdrop (Light theme) */
+.notebook-grid-bg {
+  background-color: #f3f5f8;
+  background-image:
+    /* Subtle punched binding holes down the left margin */
+    radial-gradient(circle at 22px 26px, rgba(17, 24, 39, 0.13) 5px, rgba(255, 255, 255, 0.85) 6px, transparent 7.5px),
+    /* Quiet single-ink red margin rule */
+    linear-gradient(
+      to right,
+      rgba(17, 24, 39, 0.03) 0px,
+      rgba(17, 24, 39, 0.01) 42px,
+      transparent 44px,
+      transparent 58px,
+      rgba(220, 38, 38, 0.28) 58px,
+      rgba(220, 38, 38, 0.28) 59.5px,
+      transparent 59.5px,
+      transparent 63px,
+      rgba(220, 38, 38, 0.14) 63px,
+      rgba(220, 38, 38, 0.14) 64px,
+      transparent 64px
+    ),
+    /* Major drafting grid */
+    linear-gradient(to right, rgba(30, 64, 175, 0.085) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 64, 175, 0.085) 1px, transparent 1px),
+    /* Minor crisp graph paper squares */
+    linear-gradient(to right, rgba(51, 65, 85, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(51, 65, 85, 0.08) 1px, transparent 1px),
+    linear-gradient(180deg, #fafbfc 0%, #f1f4f8 100%);
+  background-size:
+    100% 52px,
+    100% 100%,
+    96px 96px,
+    96px 96px,
+    24px 24px,
+    24px 24px,
+    100% 100%;
+  background-attachment: fixed;
+}
+
+/* Crisp midnight architectural blueprint desk (Dark theme) */
+html.theme-dark .notebook-grid-bg {
+  background-color: #070e1c;
+  color: #f1f5f9;
+  background-image:
+    /* Subtle punched binding holes */
+    radial-gradient(circle at 22px 26px, rgba(2, 6, 23, 0.9) 5.5px, rgba(148, 163, 184, 0.18) 6.5px, transparent 8px),
+    /* Subtle drafting lamp falloff */
+    linear-gradient(128deg, rgba(30, 58, 138, 0.24) 0%, rgba(15, 23, 42, 0.12) 45%, rgba(2, 6, 23, 0.52) 100%),
+    /* Double crimson blueprint margin line */
+    linear-gradient(
+      to right,
+      rgba(2, 6, 23, 0.6) 0px,
+      rgba(2, 6, 23, 0.25) 42px,
+      transparent 44px,
+      transparent 58px,
+      rgba(244, 63, 94, 0.34) 58px,
+      rgba(244, 63, 94, 0.34) 60px,
+      transparent 60px,
+      transparent 64px,
+      rgba(244, 63, 94, 0.18) 64px,
+      rgba(244, 63, 94, 0.18) 65.5px,
+      transparent 65.5px
+    ),
+    /* Major drafting grid */
+    linear-gradient(to right, rgba(96, 165, 250, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(96, 165, 250, 0.16) 1px, transparent 1px),
+    /* Minor blueprint squares */
+    linear-gradient(to right, rgba(148, 163, 184, 0.085) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.085) 1px, transparent 1px),
+    linear-gradient(160deg, #0b1528 0%, #091224 52%, #050b16 100%);
+  background-size:
+    100% 52px,
+    100% 100%,
+    100% 100%,
+    96px 96px,
+    96px 96px,
+    24px 24px,
+    24px 24px,
+    100% 100%;
+  background-attachment: fixed;
+}
+
+/* Guaranteed crisp black-on-white fighter nameplate in the Arena menu (both light & dark modes) */
+.arena-name-bw {
+  background-color: #ffffff !important;
+  color: #09090b !important;
+  border: 2px solid #09090b !important;
+  box-shadow: 3px 3px 0px #09090b;
+}
+
+/* Pure high-contrast backdrop for character selection (white in light mode, pure black in dark mode) */
+.collection-stage-bg {
+  background-color: #ffffff;
+  background-image: none;
+  color: #0f172a;
+}
+
+html.theme-dark .collection-stage-bg {
+  background-color: #000000;
+  background-image: none;
+  color: #f8fafc;
+}
+
+html.theme-dark .collection-stage-bg > header {
+  background-color: rgba(0, 0, 0, 0.96);
+  border-bottom-color: #262626;
+}
+
+html.theme-dark .collection-stage-bg .bg-white {
+  background-color: #0b0b0d;
+}
+
+html.theme-dark .collection-stage-bg .bg-white\/95 {
+  background-color: rgba(8, 8, 10, 0.96);
+}
+
+html.theme-dark .collection-stage-bg .bg-white\/90,
+html.theme-dark .collection-stage-bg .bg-white\/85 {
+  background-color: rgba(14, 14, 18, 0.92);
+}
+
+html.theme-dark .collection-stage-bg .bg-slate-50,
+html.theme-dark .collection-stage-bg .bg-slate-50\/80,
+html.theme-dark .collection-stage-bg .bg-slate-50\/90 {
+  background-color: #121216;
+}
+
+html.theme-dark .collection-stage-bg .bg-slate-100 {
+  background-color: #18181d;
+}
+
+html.theme-dark .collection-stage-bg .hover\:bg-slate-50:hover,
+html.theme-dark .collection-stage-bg .hover\:bg-slate-100:hover {
+  background-color: #1f1f26;
+}
+
+html.theme-dark .collection-stage-bg .border-slate-900 {
+  border-color: #3f3f46;
+}
+
+html.theme-dark .collection-stage-bg .border-slate-300,
+html.theme-dark .collection-stage-bg .border-slate-300\/80,
+html.theme-dark .collection-stage-bg .border-slate-300\/90,
+html.theme-dark .collection-stage-bg .border-slate-200 {
+  border-color: #27272a;
+}
+
+html.theme-dark .collection-stage-bg [class*="shadow-\["][class*="#0f172a"] {
+  --tw-shadow-color: #000000;
+  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.notebook-arena-bg {
+  background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 42%, #f8fafc 100%);
+  background-image:
+    linear-gradient(to right, rgba(59, 130, 246, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.16) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.desk-arena-bg {
+  background: linear-gradient(180deg, #fef3c7 0%, #fffbeb 55%, #fde68a 100%);
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(180, 83, 9, 0.08) 0px,
+      rgba(180, 83, 9, 0.08) 2px,
+      transparent 2px,
+      transparent 34px
+    );
+}
+
+.dojo-arena-bg {
+  background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 55%, #f0f9ff 100%);
+  background-image:
+    linear-gradient(to right, rgba(2, 132, 199, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(2, 132, 199, 0.14) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.boisko-arena-bg {
+  background: linear-gradient(180deg, #dcfce7 0%, #fef3c7 55%, #fde68a 100%);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(22, 163, 74, 0.08) 0px,
+      rgba(22, 163, 74, 0.08) 2px,
+      transparent 2px,
+      transparent 40px
+    );
+}
+
+.laboratorium-arena-bg {
+  background: linear-gradient(180deg, #cffafe 0%, #ecfeff 55%, #e0f2fe 100%);
+  background-image:
+    linear-gradient(to right, rgba(8, 145, 178, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(8, 145, 178, 0.14) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+/* =====================================================================
+   DARK THEME SURFACE, TYPOGRAPHY & BORDER HARMONIZATION
+   Preserves vibrant accent buttons, battle HUD dark tones, and inline styles.
+   ===================================================================== */
+html.theme-dark .bg-white {
+  background-color: #0f172a;
+}
+html.theme-dark .bg-white\/95 {
+  background-color: rgba(10, 17, 34, 0.94);
+}
+html.theme-dark .bg-white\/90,
+html.theme-dark .bg-white\/85 {
+  background-color: rgba(15, 23, 42, 0.88);
+}
+html.theme-dark .bg-slate-50 {
+  background-color: #162238;
+}
+html.theme-dark .bg-slate-50\/80,
+html.theme-dark .bg-slate-50\/90 {
+  background-color: rgba(22, 34, 56, 0.88);
+}
+html.theme-dark .bg-slate-100 {
+  background-color: #1e293b;
+}
+html.theme-dark .bg-slate-200 {
+  background-color: #334155;
+}
+html.theme-dark .hover\:bg-slate-50:hover,
+html.theme-dark .hover\:bg-slate-100:hover {
+  background-color: #1e293b;
+}
+html.theme-dark .disabled\:bg-slate-200:disabled {
+  background-color: #1e293b;
+}
+
+/* Soft tinted surfaces */
+html.theme-dark .bg-amber-50,
+html.theme-dark .bg-amber-50\/70,
+html.theme-dark .bg-amber-100 {
+  background-color: rgba(120, 53, 15, 0.34);
+}
+html.theme-dark .hover\:bg-amber-100:hover,
+html.theme-dark .hover\:bg-amber-200:hover {
+  background-color: rgba(146, 64, 14, 0.48);
+}
+html.theme-dark .bg-blue-50,
+html.theme-dark .bg-blue-50\/80,
+html.theme-dark .bg-blue-100 {
+  background-color: rgba(30, 58, 138, 0.38);
+}
+html.theme-dark .bg-sky-50,
+html.theme-dark .bg-sky-100 {
+  background-color: rgba(12, 74, 110, 0.38);
+}
+html.theme-dark .bg-indigo-50,
+html.theme-dark .bg-indigo-100 {
+  background-color: rgba(49, 46, 129, 0.4);
+}
+html.theme-dark .bg-violet-50,
+html.theme-dark .bg-violet-100 {
+  background-color: rgba(76, 29, 149, 0.4);
+}
+html.theme-dark .bg-fuchsia-50,
+html.theme-dark .bg-fuchsia-100 {
+  background-color: rgba(112, 26, 117, 0.4);
+}
+html.theme-dark .bg-cyan-50,
+html.theme-dark .bg-cyan-100 {
+  background-color: rgba(22, 78, 99, 0.44);
+}
+html.theme-dark .bg-emerald-50,
+html.theme-dark .bg-emerald-50\/70,
+html.theme-dark .bg-emerald-100 {
+  background-color: rgba(6, 78, 59, 0.38);
+}
+html.theme-dark .bg-rose-50,
+html.theme-dark .bg-rose-100,
+html.theme-dark .bg-red-50 {
+  background-color: rgba(136, 19, 55, 0.38);
+}
+
+/* Soft pastel gradient panels */
+html.theme-dark .from-amber-50,
+html.theme-dark .from-rose-50\/80,
+html.theme-dark .from-slate-50 {
+  --tw-gradient-from: #132038;
+}
+html.theme-dark .via-yellow-50,
+html.theme-dark .via-white {
+  --tw-gradient-via: #111c32;
+}
+html.theme-dark .to-yellow-50,
+html.theme-dark .to-orange-50 {
+  --tw-gradient-to: #271b0d;
+}
+html.theme-dark .to-amber-50\/40 {
+  --tw-gradient-to: #251320;
+}
+html.theme-dark .to-blue-50\/60 {
+  --tw-gradient-to: #10203d;
+}
+
+/* Dark-mode elevated slate-900 buttons & badges so they pop against #0f172a cards */
+html.theme-dark button.bg-slate-900 {
+  background-color: #1e293b;
+  border: 1px solid #475569;
+  color: #f8fafc;
+}
+html.theme-dark button.bg-slate-900:hover {
+  background-color: #334155;
+}
+html.theme-dark span.bg-slate-900 {
+  background-color: #1e293b;
+  border: 1px solid #475569;
+}
+
+/* Typography overrides */
+html.theme-dark .text-slate-900 {
+  color: #f8fafc;
+}
+html.theme-dark .text-slate-800 {
+  color: #e2e8f0;
+}
+html.theme-dark .text-slate-700 {
+  color: #cbd5e1;
+}
+html.theme-dark .text-slate-600 {
+  color: #94a3b8;
+}
+html.theme-dark .text-slate-500 {
+  color: #94a3b8;
+}
+html.theme-dark .hover\:text-slate-900:hover,
+html.theme-dark .hover\:text-slate-700:hover {
+  color: #f8fafc;
+}
+html.theme-dark .text-blue-700,
+html.theme-dark .text-blue-950 {
+  color: #60a5fa;
+}
+html.theme-dark .text-sky-800 {
+  color: #7dd3fc;
+}
+html.theme-dark .text-indigo-800 {
+  color: #a5b4fc;
+}
+html.theme-dark .text-violet-700,
+html.theme-dark .text-violet-900,
+html.theme-dark .text-violet-950 {
+  color: #c4b5fd;
+}
+html.theme-dark .text-fuchsia-800 {
+  color: #f0abfc;
+}
+html.theme-dark .text-rose-700,
+html.theme-dark .text-rose-800,
+html.theme-dark .text-red-900 {
+  color: #fda4af;
+}
+html.theme-dark .text-emerald-700,
+html.theme-dark .text-emerald-800 {
+  color: #34d399;
+}
+html.theme-dark .text-amber-700,
+html.theme-dark .text-amber-800,
+html.theme-dark .text-amber-900,
+html.theme-dark .text-amber-950 {
+  color: #fcd34d;
+}
+
+/* Borders */
+html.theme-dark .border-slate-900 {
+  border-color: #3b4f70;
+}
+html.theme-dark .border-slate-900\/15 {
+  border-color: rgba(148, 163, 184, 0.2);
+}
+html.theme-dark .border-slate-300,
+html.theme-dark .border-slate-300\/80,
+html.theme-dark .border-slate-300\/90 {
+  border-color: #334155;
+}
+html.theme-dark .border-slate-200 {
+  border-color: #1e293b;
+}
+html.theme-dark .border-slate-100 {
+  border-color: #1e293b;
+}
+html.theme-dark .hover\:border-slate-900:hover {
+  border-color: #60a5fa;
+}
+html.theme-dark .border-amber-200,
+html.theme-dark .border-amber-300 {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+html.theme-dark .border-blue-300 {
+  border-color: rgba(96, 165, 250, 0.45);
+}
+html.theme-dark .border-emerald-300 {
+  border-color: rgba(52, 211, 153, 0.4);
+}
+html.theme-dark .border-violet-300 {
+  border-color: rgba(167, 139, 250, 0.45);
+}
+html.theme-dark .border-red-400 {
+  border-color: rgba(248, 113, 113, 0.55);
+}
+
+/* Subtle crisp offset shadows in dark mode */
+html.theme-dark [class*="shadow-\["][class*="#0f172a"] {
+  --tw-shadow-color: #020617;
+  box-shadow: 0 10px 26px -10px rgba(2, 6, 23, 0.9), 4px 4px 0px #020617;
+}
+
+/* Native form inputs/selects in dark mode */
+html.theme-dark input,
+html.theme-dark select,
+html.theme-dark textarea {
+  color-scheme: dark;
+}
+html.theme-dark option,
+html.theme-dark optgroup {
+  background-color: #0f172a;
+  color: #f8fafc;
+}
+
+/* =====================================================================
+   ANIMATIONS & MOTION
+   ===================================================================== */
+@keyframes fighter-idle-bob {
+  0%, 100% { transform: translateY(0px) rotate(-0.6deg) scaleY(1) scaleX(1); }
+  50% { transform: translateY(-4.5px) rotate(0.6deg) scaleY(1.04) scaleX(0.978); }
+}
+
+@keyframes fighter-idle-hover {
+  0%, 100% { transform: translateY(-4px) rotate(-0.8deg) scaleY(1.01); }
+  50% { transform: translateY(-12px) rotate(0.8deg) scaleY(1.042) scaleX(0.98); }
+}
+
+/* Punchy comic dash / dodge preview burst */
+@keyframes dash-burst {
+  0%   { transform: translate(-12px, 1px) rotate(-6deg) scaleX(0.88) scaleY(1.1); }
+  14%  { transform: translate(22px, -3px) rotate(11deg) scaleX(1.24) scaleY(0.84); }
+  34%  { transform: translate(26px, -4px) rotate(9deg) scaleX(1.18) scaleY(0.88); }
+  56%  { transform: translate(12px, 1px) rotate(2deg) scaleX(1.06) scaleY(0.95); }
+  74%  { transform: translate(2px, 0px) rotate(-2deg) scaleX(0.97) scaleY(1.03); }
+  100% { transform: translate(-12px, 1px) rotate(-6deg) scaleX(0.88) scaleY(1.1); }
+}
+
+@keyframes shadow-dash {
+  0%, 100% { transform: translateX(-12px) scaleX(0.94); opacity: 0.16; }
+  22% { transform: translateX(22px) scaleX(1.38); opacity: 0.25; }
+  56% { transform: translateX(10px) scaleX(1.08); opacity: 0.19; }
+}
+
+@keyframes dash-streak {
+  0% { transform: translateX(28px) scaleX(0.25); opacity: 0; }
+  18% { opacity: 0.95; }
+  72% { opacity: 0.85; }
+  100% { transform: translateX(-125px) scaleX(1.45); opacity: 0; }
+}
+
+@keyframes dash-ghost {
+  0% { transform: translateX(-22px) scaleX(1.18) scaleY(0.88); opacity: 0.42; }
+  45% { transform: translateX(-6px) scaleX(1.12) scaleY(0.92); opacity: 0.16; }
+  100% { transform: translateX(-34px) scaleX(1.22) scaleY(0.85); opacity: 0; }
+}
+
+/* Upright lively walk cycles */
+@keyframes walk-hop {
+  0%, 100% { transform: translateY(0.5px) rotate(-1.6deg) scaleX(1.04) scaleY(0.95); }
+  50% { transform: translateY(-7.5px) rotate(1.6deg) scaleX(0.96) scaleY(1.055); }
+}
+
+@keyframes walk-squish {
+  0%, 100% { transform: scaleX(1.06) scaleY(0.93) translateY(0.5px) rotate(0deg); }
+  50% { transform: scaleX(0.94) scaleY(1.075) translateY(-6.5px) rotate(1.5deg); }
+}
+
+@keyframes walk-rock {
+  0%, 100% { transform: rotate(-2.5deg) translateY(0.5px) scaleY(0.96); }
+  50% { transform: rotate(2.5deg) translateY(-6.5px) scaleY(1.045); }
+}
+
+@keyframes walk-glide {
+  0%, 100% { transform: translateY(-1px) rotate(0.5deg) scaleX(1.02) scaleY(0.98); }
+  50% { transform: translateY(-6.5px) rotate(2.5deg) scaleX(0.97) scaleY(1.04); }
+}
+
+@keyframes walk-stomp {
+  0%, 100% { transform: translateY(1px) rotate(0deg) scaleX(1.05) scaleY(0.94); }
+  25% { transform: translateY(-7px) rotate(-2deg) scaleX(0.97) scaleY(1.045); }
+  75% { transform: translateY(-7px) rotate(2deg) scaleX(0.97) scaleY(1.045); }
+}
+
+@keyframes walk-patter {
+  0%, 100% { transform: translateY(0px) rotate(2deg) scaleY(0.96); }
+  50% { transform: translateY(-7.5px) rotate(-2deg) scaleY(1.05); }
+}
+
+/* Fluid upright multi-phase 5-keyframe sprint/run cycles */
+@keyframes run-hop {
+  0%   { transform: translate(0px, 1.5px) rotate(1.5deg) scaleX(1.07) scaleY(0.91); }
+  22%  { transform: translate(2.5px, -11px) rotate(3.8deg) scaleX(0.93) scaleY(1.09); }
+  50%  { transform: translate(0px, 1.5px) rotate(1deg) scaleX(1.07) scaleY(0.91); }
+  72%  { transform: translate(2.5px, -11px) rotate(3.5deg) scaleX(0.93) scaleY(1.09); }
+  100% { transform: translate(0px, 1.5px) rotate(1.5deg) scaleX(1.07) scaleY(0.91); }
+}
+
+@keyframes run-squish {
+  0%   { transform: translate(0px, 2px) rotate(1deg) scaleX(1.13) scaleY(0.87); }
+  25%  { transform: translate(3px, -10px) rotate(3.5deg) scaleX(0.9) scaleY(1.12); }
+  50%  { transform: translate(0px, 2px) rotate(1deg) scaleX(1.13) scaleY(0.87); }
+  75%  { transform: translate(3px, -10px) rotate(3.5deg) scaleX(0.9) scaleY(1.12); }
+  100% { transform: translate(0px, 2px) rotate(1deg) scaleX(1.13) scaleY(0.87); }
+}
+
+@keyframes run-rock {
+  0%   { transform: translate(0px, 1.5px) rotate(-2deg) scaleX(1.07) scaleY(0.92); }
+  25%  { transform: translate(2px, -9px) rotate(3.2deg) scaleX(0.95) scaleY(1.07); }
+  50%  { transform: translate(0px, 1.5px) rotate(0deg) scaleX(1.07) scaleY(0.92); }
+  75%  { transform: translate(2px, -9px) rotate(3.6deg) scaleX(0.95) scaleY(1.07); }
+  100% { transform: translate(0px, 1.5px) rotate(-2deg) scaleX(1.07) scaleY(0.92); }
+}
+
+@keyframes run-glide {
+  0%   { transform: translate(-1px, -1px) rotate(2deg) scaleX(1.04) scaleY(0.96); }
+  25%  { transform: translate(3.5px, -8.5px) rotate(4deg) scaleX(0.96) scaleY(1.05); }
+  50%  { transform: translate(0px, -1px) rotate(1.5deg) scaleX(1.04) scaleY(0.96); }
+  75%  { transform: translate(3.5px, -8.5px) rotate(4deg) scaleX(0.96) scaleY(1.05); }
+  100% { transform: translate(-1px, -1px) rotate(2deg) scaleX(1.04) scaleY(0.96); }
+}
+
+@keyframes run-stomp {
+  0%   { transform: translate(0px, 2.5px) rotate(0.5deg) scaleX(1.11) scaleY(0.88); }
+  25%  { transform: translate(2px, -10px) rotate(3.2deg) scaleX(0.94) scaleY(1.08); }
+  50%  { transform: translate(0px, 2.5px) rotate(1.5deg) scaleX(1.11) scaleY(0.88); }
+  75%  { transform: translate(2px, -10px) rotate(3.6deg) scaleX(0.94) scaleY(1.08); }
+  100% { transform: translate(0px, 2.5px) rotate(0.5deg) scaleX(1.11) scaleY(0.88); }
+}
+
+@keyframes run-patter {
+  0%   { transform: translate(0px, 1px) rotate(1.5deg) scaleX(1.06) scaleY(0.93); }
+  25%  { transform: translate(3px, -11.5px) rotate(4deg) scaleX(0.93) scaleY(1.09); }
+  50%  { transform: translate(0px, 1px) rotate(1deg) scaleX(1.06) scaleY(0.93); }
+  75%  { transform: translate(3px, -11.5px) rotate(4deg) scaleX(0.93) scaleY(1.09); }
+  100% { transform: translate(0px, 1px) rotate(1.5deg) scaleX(1.06) scaleY(0.93); }
+}
+
+@keyframes run-float {
+  0%   { transform: translate(0px, -6px) rotate(2deg) scaleX(1.02) scaleY(0.99); }
+  25%  { transform: translate(3px, -13.5px) rotate(4deg) scaleX(0.98) scaleY(1.04); }
+  50%  { transform: translate(0px, -7px) rotate(1.5deg) scaleX(1.02) scaleY(0.99); }
+  75%  { transform: translate(3px, -13.5px) rotate(4deg) scaleX(0.98) scaleY(1.04); }
+  100% { transform: translate(0px, -6px) rotate(2deg) scaleX(1.02) scaleY(0.99); }
+}
+
+/* Crisp punchy multi-phase looping attack animations (no skewX) */
+@keyframes atk-default {
+  0%   { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+  16%  { transform: translate(-14px, 3px) rotate(-9deg) scaleX(0.88) scaleY(1.13); }
+  31%  { transform: translate(22px, -9px) rotate(10deg) scaleX(1.18) scaleY(0.87); }
+  44%  { transform: translate(19px, -6px) rotate(8deg) scaleX(1.12) scaleY(0.92); }
+  64%  { transform: translate(8px, -1px) rotate(2deg) scaleX(1.03) scaleY(0.99); }
+  100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+}
+
+@keyframes atk-blaze {
+  0%   { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+  15%  { transform: translate(-14px, 5px) rotate(-11deg) scaleX(0.87) scaleY(1.16); }
+  30%  { transform: translate(22px, -19px) rotate(14deg) scaleX(1.2) scaleY(0.86); }
+  45%  { transform: translate(17px, -12px) rotate(9deg) scaleX(1.1) scaleY(0.94); }
+  64%  { transform: translate(8px, -3px) rotate(3deg) scaleX(1.03) scaleY(0.98); }
+  100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+}
+
+@keyframes atk-spin {
+  0%   { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+  14%  { transform: translate(-12px, 4px) rotate(-26deg) scaleX(0.9) scaleY(1.12); }
+  38%  { transform: translate(18px, -14px) rotate(342deg) scale(1.16); }
+  52%  { transform: translate(15px, -8px) rotate(372deg) scale(1.11); }
+  72%  { transform: translate(5px, -1px) rotate(358deg) scale(1.02); }
+  100% { transform: translate(0px, 0px) rotate(360deg) scale(1); }
+}
+
+@keyframes atk-lunge {
+  0%   { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+  16%  { transform: translate(-16px, 6px) rotate(-8deg) scaleX(0.88) scaleY(1.12); }
+  29%  { transform: translate(28px, -6px) rotate(10deg) scaleX(1.24) scaleY(0.82); }
+  44%  { transform: translate(22px, -3px) rotate(7deg) scaleX(1.14) scaleY(0.9); }
+  66%  { transform: translate(9px, 0px) rotate(2deg) scaleX(1.04) scaleY(0.97); }
+  100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+}
+
+@keyframes atk-slam {
+  0%   { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+  20%  { transform: translate(-10px, -21px) rotate(-11deg) scaleX(0.87) scaleY(1.2); }
+  35%  { transform: translate(19px, 6px) rotate(9deg) scaleX(1.28) scaleY(0.75); }
+  48%  { transform: translate(16px, 3px) rotate(5deg) scaleX(1.16) scaleY(0.86); }
+  68%  { transform: translate(6px, 0px) rotate(2deg) scaleX(1.04) scaleY(0.97); }
+  100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+}
+
+@keyframes atk-drill {
+  0%   { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+  15%  { transform: translate(-14px, 3px) rotate(-18deg) scaleX(0.92) scaleY(1.12); }
+  32%  { transform: translate(22px, -11px) rotate(320deg) scaleX(1.18) scaleY(0.88); }
+  46%  { transform: translate(20px, -7px) rotate(378deg) scaleX(1.12) scaleY(0.92); }
+  68%  { transform: translate(7px, -2px) rotate(356deg) scale(1.02); }
+  100% { transform: translate(0px, 0px) rotate(360deg) scale(1); }
+}
+
+@keyframes atk-squeeze {
+  0%   { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+  16%  { transform: translate(-8px, 6px) rotate(-4deg) scaleX(1.22) scaleY(0.76); }
+  28%  { transform: translate(16px, -12px) rotate(7deg) scaleX(0.84) scaleY(1.22); }
+  39%  { transform: translate(13px, -5px) rotate(-5deg) scaleX(1.2) scaleY(0.82); }
+  52%  { transform: translate(10px, -9px) rotate(5deg) scaleX(0.9) scaleY(1.12); }
+  70%  { transform: translate(4px, -2px) rotate(1deg) scale(1.02); }
+  100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+}
+
+@keyframes atk-twin {
+  0%   { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+  14%  { transform: translate(-12px, -4px) rotate(-8deg) scaleX(0.92) scaleY(1.12); }
+  27%  { transform: translate(19px, -8px) rotate(8deg) scaleX(1.16) scaleY(0.9); }
+  40%  { transform: translate(12px, -2px) rotate(-7deg) scaleX(1.14) scaleY(0.94); }
+  54%  { transform: translate(20px, -10px) rotate(4deg) scaleX(1.2) scaleY(0.88); }
+  74%  { transform: translate(7px, -2px) rotate(1deg) scale(1.03); }
+  100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+}
+
+@keyframes atk-cyber {
+  0%   { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+  12%  { transform: translate(-16px, -2px) rotate(-7deg) scaleX(0.88) scaleY(1.1); }
+  22%  { transform: translate(26px, -6px) rotate(8deg) scaleX(1.22) scaleY(0.85); }
+  38%  { transform: translate(17px, -2px) rotate(4deg) scaleX(1.08) scaleY(0.95); }
+  100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+}
+
+@keyframes atk-float {
+  0%   { transform: translate(0px, -4px) rotate(0deg) scale(1); }
+  18%  { transform: translate(-13px, -17px) rotate(-8deg) scale(0.94, 1.08); }
+  33%  { transform: translate(20px, -20px) rotate(9deg) scale(1.16, 0.94); }
+  48%  { transform: translate(15px, -14px) rotate(5deg) scale(1.09); }
+  70%  { transform: translate(6px, -8px) rotate(2deg) scale(1.03); }
+  100% { transform: translate(0px, -4px) rotate(0deg) scale(1); }
+}
+
+@keyframes fighter-spin-loop {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Grounded contact shadow synced outside the hopping body */
+@keyframes shadow-idle {
+  0%, 100% { transform: scaleX(1) scaleY(1); opacity: 0.18; }
+  50% { transform: scaleX(0.88) scaleY(0.88); opacity: 0.13; }
+}
+
+@keyframes shadow-run {
+  0%, 50%, 100% { transform: translateX(0px) scaleX(1.08) scaleY(1); opacity: 0.22; }
+  25%, 75% { transform: translateX(2px) scaleX(0.72) scaleY(0.78); opacity: 0.12; }
+}
+
+@keyframes shadow-attack {
+  0%, 100% { transform: translateX(0px) scaleX(1); opacity: 0.18; }
+  20% { transform: translateX(-10px) scaleX(0.92); opacity: 0.16; }
+  36% { transform: translateX(15px) scaleX(1.18); opacity: 0.24; }
+  56% { transform: translateX(9px) scaleX(1.05); opacity: 0.19; }
+}
+
+/* Limbs, weapons & secondary cloth with lively vertical lift */
+@keyframes leg-swing-a {
+  0%, 100% { transform: translateY(0px) rotate(-32deg); }
+  25% { transform: translateY(-2.8px) rotate(0deg); }
+  50% { transform: translateY(-0.5px) rotate(32deg); }
+  75% { transform: translateY(0.4px) rotate(0deg); }
+}
+
+@keyframes leg-swing-b {
+  0%, 100% { transform: translateY(-0.5px) rotate(32deg); }
+  25% { transform: translateY(0.4px) rotate(0deg); }
+  50% { transform: translateY(0px) rotate(-32deg); }
+  75% { transform: translateY(-2.8px) rotate(0deg); }
+}
+
+@keyframes arm-pump-a {
+  0%, 100% { transform: translateY(0.5px) rotate(24deg); }
+  50% { transform: translateY(-2px) rotate(-24deg); }
+}
+
+@keyframes arm-pump-b {
+  0%, 100% { transform: translateY(-2px) rotate(-24deg); }
+  50% { transform: translateY(0.5px) rotate(24deg); }
+}
+
+@keyframes weapon-atk-swing {
+  0%, 100% { transform: rotate(0deg) translate(0px, 0px); }
+  16% { transform: rotate(-58deg) translate(-5px, -8px); }
+  30% { transform: rotate(52deg) translate(12px, 4px); }
+  44% { transform: rotate(36deg) translate(9px, 3px); }
+  64% { transform: rotate(12deg) translate(3px, 1px); }
+}
+
+@keyframes ribbon-flutter {
+  0%, 100% { transform: rotate(-6deg) scaleX(1); }
+  50% { transform: rotate(-19deg) scaleX(1.08); }
+}
+
+@keyframes marker-bounce-alt {
+  0%, 100% { transform: translateY(1px) rotate(-1.5deg); }
+  50% { transform: translateY(-8.5px) rotate(2deg); }
+}
+
+/* Skin aura animations */
+@keyframes flame-flicker {
+  0%, 100% { transform: scaleX(1) scaleY(1) skewX(-2deg); opacity: 0.9; }
+  33% { transform: scaleX(1.06) scaleY(1.13) skewX(3deg); opacity: 1; }
+  66% { transform: scaleX(0.95) scaleY(0.92) skewX(-4deg); opacity: 0.85; }
+}
+
+@keyframes flame-flicker-b {
+  0%, 100% { transform: scaleX(0.96) scaleY(1.08) skewX(3deg); opacity: 0.88; }
+  50% { transform: scaleX(1.07) scaleY(0.9) skewX(-3deg); opacity: 1; }
+}
+
+@keyframes ember-rise {
+  0% { transform: translate(0px, 8px) scale(0.5); opacity: 0; }
+  22% { opacity: 1; }
+  80% { opacity: 0.9; }
+  100% { transform: translate(5px, -34px) scale(0.2); opacity: 0; }
+}
+
+@keyframes orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes aura-breathe {
+  0%, 100% { transform: scale(0.94); opacity: 0.78; }
+  50% { transform: scale(1.07); opacity: 1; }
+}
+
+@keyframes wing-flap-l {
+  0%, 100% { transform: rotate(0deg) scaleX(1); }
+  50% { transform: rotate(15deg) scaleX(0.92); }
+}
+
+@keyframes wing-flap-r {
+  0%, 100% { transform: rotate(0deg) scaleX(1); }
+  50% { transform: rotate(-15deg) scaleX(0.92); }
+}
+
+@keyframes spark-twinkle {
+  0%, 100% { transform: scale(0.65) rotate(0deg); opacity: 0.5; }
+  50% { transform: scale(1.22) rotate(22deg); opacity: 1; }
+}
+
+/* Preview Stage VFX (run speed lines, ground scroll, dust puffs, attack slash/projectile/beam/impact) */
+@keyframes speed-line {
+  0% { transform: translateX(42px) scaleX(0.4); opacity: 0; }
+  20% { opacity: 0.85; }
+  80% { opacity: 0.7; }
+  100% { transform: translateX(-110px) scaleX(1.15); opacity: 0; }
+}
+
+@keyframes ground-scroll {
+  from { transform: translateX(0px); }
+  to { transform: translateX(-36px); }
+}
+
+@keyframes dust-puff {
+  0% { transform: translate(0px, 0px) scale(0.35); opacity: 0; }
+  18% { opacity: 0.9; }
+  100% { transform: translate(-44px, -14px) scale(1.35); opacity: 0; }
+}
+
+@keyframes vfx-slash {
+  0%, 18% { transform: scale(0.28) rotate(-42deg); opacity: 0; }
+  30% { transform: scale(1.26) rotate(8deg); opacity: 1; }
+  48% { transform: scale(1.38) rotate(28deg); opacity: 0.85; }
+  66%, 100% { transform: scale(1.44) rotate(36deg); opacity: 0; }
+}
+
+@keyframes vfx-proj {
+  0%, 22% { transform: translate(-4px, 0px) scale(0.2); opacity: 0; }
+  32% { transform: translate(14px, 0px) scale(1.18); opacity: 1; }
+  74% { transform: translate(108px, -3px) scale(1.06); opacity: 1; }
+  86%, 100% { transform: translate(122px, -3px) scale(0.28); opacity: 0; }
+}
+
+@keyframes vfx-impact {
+  0%, 62% { transform: scale(0.18) rotate(-12deg); opacity: 0; }
+  74% { transform: scale(1.36) rotate(26deg); opacity: 1; }
+  92%, 100% { transform: scale(1.85) rotate(56deg); opacity: 0; }
+}
+
+@keyframes vfx-shockwave {
+  0%, 60% { transform: scale(0.18); opacity: 0; }
+  72% { transform: scale(1.12); opacity: 0.96; }
+  94%, 100% { transform: scale(2.15); opacity: 0; }
+}
+
+@keyframes vfx-beam {
+  0%, 20% { transform: scaleX(0.04) scaleY(0.24); opacity: 0; }
+  32% { transform: scaleX(1.04) scaleY(1.28); opacity: 1; }
+  58% { transform: scaleX(1.02) scaleY(0.84); opacity: 0.94; }
+  78%, 100% { transform: scaleX(1.06) scaleY(0.06); opacity: 0; }
+}
+
+@keyframes coin-spin {
+  0%, 100% { transform: scaleX(1) translateY(0px); }
+  50% { transform: scaleX(0.25) translateY(-3px); }
+}
+
+@keyframes coin-pop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.7); }
+  25% { opacity: 1; transform: translateY(-6px) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-28px) scale(0.95); }
+}
+
+@keyframes countdown-pop {
+  0% { opacity: 0; transform: scale(0.45) rotate(-6deg); }
+  45% { opacity: 1; transform: scale(1.14) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes kill-banner-pop {
+  0% { opacity: 0; transform: translate(-50%, -18px) scale(0.84); }
+  16% { opacity: 1; transform: translate(-50%, 2px) scale(1.04); }
+  28% { opacity: 1; transform: translate(-50%, 0px) scale(1); }
+  84% { opacity: 1; transform: translate(-50%, 0px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -10px) scale(0.96); }
+}
+
+@keyframes kill-feed-in {
+  0% { opacity: 0; transform: translateX(-18px) scale(0.95); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes hyper-shimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+.anim-body-svg {
+  transform-box: view-box;
+  transform-origin: 56px 96px;
+}
+
+.anim-idle { animation: fighter-idle-bob 1.25s ease-in-out infinite; }
+.anim-idle-hover { animation: fighter-idle-hover 1.75s ease-in-out infinite; }
+.anim-walk-hop { animation: walk-hop 0.3s ease-in-out infinite; }
+.anim-walk-squish { animation: walk-squish 0.34s ease-in-out infinite; }
+.anim-walk-rock { animation: walk-rock 0.36s ease-in-out infinite; }
+.anim-walk-glide { animation: walk-glide 0.34s ease-in-out infinite; }
+.anim-walk-stomp { animation: walk-stomp 0.38s ease-in-out infinite; }
+.anim-walk-patter { animation: walk-patter 0.26s ease-in-out infinite; }
+
+.anim-run-hop { animation: run-hop 0.4s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.anim-run-squish { animation: run-squish 0.42s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.anim-run-rock { animation: run-rock 0.46s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.anim-run-glide { animation: run-glide 0.4s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.anim-run-stomp { animation: run-stomp 0.46s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.anim-run-patter { animation: run-patter 0.34s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.anim-run-float { animation: run-float 0.44s ease-in-out infinite; }
+.anim-dash-burst { animation: dash-burst 0.72s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+.anim-dash-streak {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: dash-streak 0.36s linear infinite;
+}
+.anim-dash-ghost {
+  transform-box: view-box;
+  transform-origin: 56px 96px;
+  animation: dash-ghost 0.72s ease-out infinite;
+}
+
+.anim-atk-default { animation: atk-default 0.74s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.anim-atk-blaze { animation: atk-blaze 0.72s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.anim-atk-spin { transform-origin: 56px 58px; animation: atk-spin 0.72s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.anim-atk-lunge { animation: atk-lunge 0.7s cubic-bezier(0.18, 1, 0.32, 1) infinite; }
+.anim-atk-slam { animation: atk-slam 0.76s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.anim-atk-drill { transform-origin: 56px 58px; animation: atk-drill 0.72s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.anim-atk-squeeze { transform-origin: 56px 96px; animation: atk-squeeze 0.74s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.anim-atk-twin { animation: atk-twin 0.72s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.anim-atk-cyber { animation: atk-cyber 0.68s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+.anim-atk-float { animation: atk-float 0.76s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+
+.anim-spin { animation: fighter-spin-loop 0.2s linear infinite; }
+
+.anim-shadow-idle {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: shadow-idle 1.25s ease-in-out infinite;
+}
+.anim-shadow-run {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: shadow-run 0.4s ease-in-out infinite;
+}
+.anim-shadow-dash {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: shadow-dash 0.72s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.anim-shadow-attack {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: shadow-attack 0.78s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.anim-leg-a {
+  transform-box: fill-box;
+  transform-origin: 50% 8%;
+  animation: leg-swing-a 0.24s ease-in-out infinite;
+}
+.anim-leg-b {
+  transform-box: fill-box;
+  transform-origin: 50% 8%;
+  animation: leg-swing-b 0.24s ease-in-out infinite;
+}
+.anim-arm-a {
+  transform-box: fill-box;
+  transform-origin: 20% 20%;
+  animation: arm-pump-a 0.24s ease-in-out infinite;
+}
+.anim-arm-b {
+  transform-box: fill-box;
+  transform-origin: 80% 20%;
+  animation: arm-pump-b 0.24s ease-in-out infinite;
+}
+.motion-walk .anim-leg-a,
+.motion-walk .anim-leg-b,
+.motion-walk .anim-arm-a,
+.motion-walk .anim-arm-b {
+  animation-duration: 0.36s;
+}
+.motion-walk .anim-shadow-run {
+  animation-duration: 0.62s;
+}
+.anim-weapon-atk {
+  transform-box: fill-box;
+  transform-origin: 30% 60%;
+  animation: weapon-atk-swing 0.78s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.anim-ribbon-flutter {
+  transform-box: fill-box;
+  transform-origin: 95% 45%;
+  animation: ribbon-flutter 0.34s ease-in-out infinite;
+}
+.anim-marker-alt {
+  transform-box: fill-box;
+  transform-origin: 50% 80%;
+  animation: marker-bounce-alt 0.22s ease-in-out infinite;
+}
+
+.anim-flame-flicker {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: flame-flicker 0.56s ease-in-out infinite;
+}
+.anim-flame-flicker-b {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: flame-flicker-b 0.44s ease-in-out infinite;
+}
+.anim-ember-rise {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: ember-rise 1.25s ease-out infinite;
+}
+.anim-orbit-spin {
+  transform-box: view-box;
+  transform-origin: 56px 56px;
+  animation: orbit-spin 3.8s linear infinite;
+}
+.anim-orbit-spin-rev {
+  transform-box: view-box;
+  transform-origin: 56px 56px;
+  animation: orbit-spin 4.9s linear infinite reverse;
+}
+.anim-orbit-spin-fast {
+  transform-box: view-box;
+  transform-origin: 56px 56px;
+  animation: orbit-spin 1.85s linear infinite;
+}
+.anim-aura-breathe {
+  transform-box: view-box;
+  transform-origin: 56px 56px;
+  animation: aura-breathe 2.05s ease-in-out infinite;
+}
+.anim-wing-flap-l {
+  transform-box: fill-box;
+  transform-origin: 96% 62%;
+  animation: wing-flap-l 1.15s ease-in-out infinite;
+}
+.anim-wing-flap-r {
+  transform-box: fill-box;
+  transform-origin: 4% 62%;
+  animation: wing-flap-r 1.15s ease-in-out infinite;
+}
+.anim-spark-twinkle {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: spark-twinkle 1.1s ease-in-out infinite;
+}
+
+.anim-speed-line {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: speed-line 0.46s linear infinite;
+}
+.anim-ground-scroll {
+  animation: ground-scroll 0.28s linear infinite;
+}
+.anim-dust-puff {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: dust-puff 0.48s ease-out infinite;
+}
+.anim-vfx-slash {
+  transform-box: fill-box;
+  transform-origin: 20% 50%;
+  animation: vfx-slash 0.78s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.anim-vfx-proj {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: vfx-proj 0.78s linear infinite;
+}
+.anim-vfx-impact {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: vfx-impact 0.78s ease-out infinite;
+}
+.anim-vfx-shockwave {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: vfx-shockwave 0.78s ease-out infinite;
+}
+.anim-vfx-beam {
+  transform-box: fill-box;
+  transform-origin: 0% 50%;
+  animation: vfx-beam 0.78s ease-out infinite;
+}
+
+.anim-coin-spin {
+  animation: coin-spin 1.1s ease-in-out infinite;
+}
+.anim-coin-pop {
+  animation: coin-pop 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.anim-countdown-pop {
+  animation: countdown-pop 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.anim-kill-banner {
+  animation: kill-banner-pop 2.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.anim-kill-feed-in {
+  animation: kill-feed-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.anim-hyper-text {
+  background: linear-gradient(90deg, #06b6d4, #8b5cf6, #ec4899, #06b6d4);
+  background-size: 220% 220%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: hyper-shimmer 2.8s ease infinite;
+}
+.anim-float-soft {
+  animation: float-soft 2.4s ease-in-out infinite;
+}
+
+.arcade-card {
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms ease;
+}
+.arcade-card:hover {
+  transform: translateY(-2px);
+}
+
+@keyframes cube-pop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.24) rotate(-4deg); }
+  65% { transform: scale(0.95) rotate(2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes event-banner-in {
+  0% { opacity: 0; transform: translate(-50%, -14px) scale(0.9); }
+  55% { opacity: 1; transform: translate(-50%, 2px) scale(1.03); }
+  100% { opacity: 1; transform: translate(-50%, 0px) scale(1); }
+}
+
+@keyframes streak-pop {
+  0% { opacity: 0; transform: translate(-50%, -22px) scale(0.72) rotate(-3deg); }
+  18% { opacity: 1; transform: translate(-50%, 3px) scale(1.1) rotate(1.5deg); }
+  32% { opacity: 1; transform: translate(-50%, 0px) scale(1) rotate(0deg); }
+  84% { opacity: 1; transform: translate(-50%, 0px) scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: translate(-50%, -12px) scale(0.94); }
+}
+
+.anim-cube-pop {
+  animation: cube-pop 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.anim-event-banner {
+  animation: event-banner-in 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-streak-pop {
+  animation: streak-pop 2.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Lunchbox opening & victory celebration animations */
+@keyframes chest-rattle {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1, 1); }
+  12% { transform: translate(-7px, -4px) rotate(-6deg) scale(1.04, 0.96); }
+  26% { transform: translate(8px, -10px) rotate(6deg) scale(0.95, 1.07); }
+  40% { transform: translate(-10px, 2px) rotate(-8deg) scale(1.08, 0.92); }
+  56% { transform: translate(11px, -14px) rotate(8deg) scale(0.92, 1.12); }
+  72% { transform: translate(-12px, 3px) rotate(-10deg) scale(1.12, 0.88); }
+  88% { transform: translate(12px, -18px) rotate(10deg) scale(0.94, 1.14); }
+}
+
+@keyframes chest-lid-fly {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+  35% { transform: translate(-14px, -96px) rotate(-32deg) scale(1.08); opacity: 1; }
+  100% { transform: translate(-44px, -190px) rotate(-78deg) scale(0.75); opacity: 0; }
+}
+
+@keyframes sunburst-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes shockwave-expand {
+  0% { transform: scale(0.2); opacity: 0.95; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+
+@keyframes confetti-fall {
+  0% { transform: translateY(-18px) rotate(0deg) scale(0.8); opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateY(105vh) rotate(720deg) scale(1.05); opacity: 0.1; }
+}
+
+@keyframes reveal-pop {
+  0% { opacity: 0; transform: scale(0.42) translateY(24px) rotate(-4deg); }
+  55% { opacity: 1; transform: scale(1.08) translateY(-6px) rotate(1.5deg); }
+  100% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); }
+}
+
+@keyframes victory-crown-bounce {
+  0%, 100% { transform: translateY(0px) rotate(-4deg) scale(1); }
+  30% { transform: translateY(-11px) rotate(5deg) scale(1.1); }
+  60% { transform: translateY(-2px) rotate(-2deg) scale(1.02); }
+}
+
+.anim-chest-rattle {
+  animation: chest-rattle 1.05s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
+}
+
+.anim-chest-lid-fly {
+  animation: chest-lid-fly 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-sunburst-spin {
+  animation: sunburst-spin 14s linear infinite;
+}
+
+.anim-sunburst-fast {
+  animation: sunburst-spin 5s linear infinite;
+}
+
+.anim-shockwave-expand {
+  animation: shockwave-expand 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-confetti-fall {
+  animation: confetti-fall linear infinite;
+}
+
+.anim-reveal-pop {
+  animation: reveal-pop 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-victory-crown {
+  animation: victory-crown-bounce 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

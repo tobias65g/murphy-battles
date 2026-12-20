@@ -1,0 +1,6 @@
+{
+  "name": "Bitwa w Zeszycie: Śniadaniówka Antek",
+  "description": "Gra walki postaciami z niebieskiego zeszytu ze skrzynkami Śniadaniówka Antek, skinami, mocami walki, trybem online i znajomymi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
