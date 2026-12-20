@@ -7,6 +7,7 @@ import {
   Music,
   RotateCcw,
   Settings,
+  SlidersHorizontal,
   Smartphone,
   Sun,
   Trash2,
@@ -34,6 +35,40 @@ interface SettingsModalProps {
 }
 
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024; // 25 MB
+
+interface MusicPreset {
+  id: string;
+  label: string;
+  hint: string;
+  patch: Pick<GameSettings, 'musicSpeed' | 'musicReverb' | 'musicBass' | 'musicWarmth' | 'slowedReverb' | 'bassBoost'>;
+}
+
+const MUSIC_PRESETS: MusicPreset[] = [
+  {
+    id: 'slowed',
+    label: 'Slowed + Reverb',
+    hint: 'Domyślny klimat hali',
+    patch: { musicSpeed: 84, musicReverb: 62, musicBass: 55, musicWarmth: 60, slowedReverb: true, bassBoost: true },
+  },
+  {
+    id: 'classic',
+    label: 'Klasyczny',
+    hint: 'Czyste, równe brzmienie',
+    patch: { musicSpeed: 100, musicReverb: 12, musicBass: 15, musicWarmth: 10, slowedReverb: false, bassBoost: false },
+  },
+  {
+    id: 'night',
+    label: 'Nocny Chill',
+    hint: 'Głęboki pogłos i ciepły bas',
+    patch: { musicSpeed: 76, musicReverb: 82, musicBass: 68, musicWarmth: 80, slowedReverb: true, bassBoost: true },
+  },
+  {
+    id: 'turbo',
+    label: 'Turbo Bitwa',
+    hint: 'Szybkie tempo i mocny kop',
+    patch: { musicSpeed: 114, musicReverb: 20, musicBass: 72, musicWarmth: 20, slowedReverb: false, bassBoost: true },
+  },
+];
 
 interface ToggleRowProps {
   label: string;
@@ -277,40 +312,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {settings.musicVolume}%
                   </span>
                 </div>
-                <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-bold text-slate-900">Slowed + Reverb</div>
-                    <div className="text-[11px] text-slate-500">Wolniejsze tempo, niższy ton i pogłos hali</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onUpdateSettings({ slowedReverb: !settings.slowedReverb })}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer shrink-0 ${
-                      settings.slowedReverb
-                        ? 'bg-blue-700 text-white'
-                        : 'bg-slate-200 text-slate-600'
-                    }`}
-                  >
-                    {settings.slowedReverb ? 'WŁĄCZONY' : 'WYŁĄCZONY'}
-                  </button>
-                </div>
-                <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-bold text-slate-900">Lekki Bass Boost</div>
-                    <div className="text-[11px] text-slate-500">Ciepłe podbicie niskich tonów bez charczenia</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onUpdateSettings({ bassBoost: !settings.bassBoost })}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer shrink-0 ${
-                      settings.bassBoost
-                        ? 'bg-blue-700 text-white'
-                        : 'bg-slate-200 text-slate-600'
-                    }`}
-                  >
-                    {settings.bassBoost ? 'WŁĄCZONY' : 'WYŁĄCZONY'}
-                  </button>
-                </div>
+                <p className="text-[11px] text-slate-500">
+                  Działa na muzykę w lobby, w bitwie oraz na własne wgrane utwory.
+                </p>
               </div>
 
               {/* SFX toggle + slider */}
@@ -345,6 +349,157 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <span className="w-9 text-right text-xs font-mono-nums font-bold text-slate-700">
                     {settings.sfxVolume}%
                   </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Live Music Editing Studio */}
+            <div className="mt-3 p-3.5 sm:p-4 rounded-xl bg-slate-50 border-2 border-slate-900 shadow-[3px_3px_0px_#0f172a] space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs sm:text-sm font-black text-slate-900 inline-flex items-center gap-1.5">
+                    <SlidersHorizontal className="w-4 h-4 text-blue-700" />
+                    <span>Edycja piosenki na żywo</span>
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    Przesuwaj suwaki albo wybierz preset — działa na żywo (tempo i głośność także na własnych plikach).
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onUpdateSettings(MUSIC_PRESETS[0].patch)}
+                  className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Reset</span>
+                </button>
+              </div>
+
+              {/* Presets */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {MUSIC_PRESETS.map((preset) => {
+                  const active =
+                    settings.musicSpeed === preset.patch.musicSpeed &&
+                    settings.musicReverb === preset.patch.musicReverb &&
+                    settings.musicBass === preset.patch.musicBass &&
+                    settings.musicWarmth === preset.patch.musicWarmth;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => onUpdateSettings(preset.patch)}
+                      className={`px-2.5 py-2 rounded-lg border-2 text-left transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-blue-700 border-blue-900 text-white'
+                          : 'bg-white border-slate-300 hover:border-slate-900 text-slate-900'
+                      }`}
+                    >
+                      <div className="text-[11px] font-black leading-tight">{preset.label}</div>
+                      <div className={`text-[10px] mt-0.5 leading-tight ${active ? 'text-blue-100' : 'text-slate-500'}`}>
+                        {preset.hint}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 4 Live Sliders */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-900">
+                    <span>Tempo i ton</span>
+                    <span className="font-mono-nums text-blue-700">
+                      {(settings.musicSpeed / 100).toFixed(2)}×
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={70}
+                    max={125}
+                    step={1}
+                    value={settings.musicSpeed}
+                    aria-label="Tempo i ton muzyki"
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      onUpdateSettings({ musicSpeed: val, slowedReverb: val < 95 });
+                    }}
+                    className="w-full accent-blue-700 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] text-slate-500">
+                    <span>Wolno (0.70×)</span>
+                    <span>Szybko (1.25×)</span>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-900">
+                    <span>Pogłos (Reverb)</span>
+                    <span className="font-mono-nums text-blue-700">{settings.musicReverb}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={settings.musicReverb}
+                    aria-label="Poziom pogłosu muzyki"
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      onUpdateSettings({ musicReverb: val, slowedReverb: val >= 35 || settings.musicSpeed < 95 });
+                    }}
+                    className="w-full accent-blue-700 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] text-slate-500">
+                    <span>Sucho</span>
+                    <span>Duża hala</span>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-900">
+                    <span>Bass Boost</span>
+                    <span className="font-mono-nums text-blue-700">
+                      +{(settings.musicBass * 0.1).toFixed(1)} dB
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={settings.musicBass}
+                    aria-label="Podbicie basu muzyki"
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      onUpdateSettings({ musicBass: val, bassBoost: val > 5 });
+                    }}
+                    className="w-full accent-blue-700 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] text-slate-500">
+                    <span>Brak (0 dB)</span>
+                    <span>Mocny (+10 dB)</span>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-900">
+                    <span>Ciepły filtr (Lo-fi)</span>
+                    <span className="font-mono-nums text-blue-700">{settings.musicWarmth}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={settings.musicWarmth}
+                    aria-label="Ciepły filtr muzyki"
+                    onChange={(e) => onUpdateSettings({ musicWarmth: Number(e.target.value) })}
+                    className="w-full accent-blue-700 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] text-slate-500">
+                    <span>Jasno</span>
+                    <span>Ciepły tape</span>
+                  </div>
                 </div>
               </div>
             </div>

@@ -5,10 +5,16 @@ export interface AudioSettings {
   sfxVolume: number; // 0..1
   slowedReverb: boolean;
   bassBoost: boolean;
+  musicSpeed?: number; // 0.70..1.25
+  musicReverb?: number; // 0..1
+  musicBass?: number; // 0..1
+  musicWarmth?: number; // 0..1
 }
 
-const SLOWED_PITCH = 0.84; // ~3 semitones down for warm slowed+reverb feel
-const SLOWED_TEMPO_SCALE = 1.22; // ~0.82x tempo
+const DEFAULT_SPEED = 0.84;
+const DEFAULT_REVERB = 0.62;
+const DEFAULT_BASS = 0.55;
+const DEFAULT_WARMTH = 0.6;
 
 let audioCtx: AudioContext | null = null;
 let musicGain: GainNode | null = null;
@@ -27,13 +33,17 @@ let sfxGain: GainNode | null = null;
 let sfxCompressor: DynamicsCompressorNode | null = null;
 let noiseBuffer: AudioBuffer | null = null;
 
-let settings: AudioSettings = {
+let settings: Required<AudioSettings> = {
   musicEnabled: true,
   sfxEnabled: true,
   musicVolume: 0.8,
   sfxVolume: 0.8,
   slowedReverb: true,
   bassBoost: true,
+  musicSpeed: DEFAULT_SPEED,
+  musicReverb: DEFAULT_REVERB,
+  musicBass: DEFAULT_BASS,
+  musicWarmth: DEFAULT_WARMTH,
 };
 
 let bgMusicMode: 'lobby' | 'battle' = 'lobby';
@@ -65,6 +75,17 @@ function isUserActive(): boolean {
 
 function clamp01(v: number): number {
   return Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
+}
+
+function clampSpeed(v: number): number {
+  return Math.max(0.7, Math.min(1.25, Number.isFinite(v) ? v : DEFAULT_SPEED));
+}
+
+function getToneCutoffHz(warmth01: number, isBattle: boolean): number {
+  // Exponential sweep: 0 -> 14000 Hz (crisp & bright), 1 -> ~1150 Hz (deep night chill)
+  const maxHz = 14000;
+  const minHz = isBattle ? 1450 : 1120;
+  return maxHz * Math.pow(minHz / maxHz, clamp01(warmth01));
 }
 
 function jitter(base: number, pct = 0.045): number {
@@ -119,21 +140,17 @@ function getCtx(): AudioContext | null {
       musicSubGuard.frequency.value = 34;
       musicSubGuard.Q.value = 0.7;
 
-      // Gentle warm bass boost shelf for deep slowed+reverb punch
+      // Gentle warm bass boost shelf scaled live by musicBass (0..+10 dB)
       musicBassBoost = audioCtx.createBiquadFilter();
       musicBassBoost.type = 'lowshelf';
       musicBassBoost.frequency.value = 115;
-      musicBassBoost.gain.value = settings.bassBoost
-        ? bgMusicMode === 'battle' ? 6.8 : 5.5
-        : 0;
+      musicBassBoost.gain.value = settings.musicBass * 10;
 
-      // Warm analog tape tone filter (rounds off sharp highs in slowed+reverb mode)
+      // Warm analog tape tone filter scaled live by musicWarmth
       musicToneFilter = audioCtx.createBiquadFilter();
       musicToneFilter.type = 'lowpass';
       musicToneFilter.Q.value = 0.65;
-      musicToneFilter.frequency.value = settings.slowedReverb
-        ? bgMusicMode === 'battle' ? 2450 : 1950
-        : 14000;
+      musicToneFilter.frequency.value = getToneCutoffHz(settings.musicWarmth, bgMusicMode === 'battle');
 
       // Master compressor for lush, balanced music without clipping
       musicCompressor = audioCtx.createDynamicsCompressor();
@@ -143,32 +160,29 @@ function getCtx(): AudioContext | null {
       musicCompressor.attack.value = 0.01;
       musicCompressor.release.value = 0.18;
 
-      // Dry path
+      // Dry path balanced inversely with reverb wetness
       musicDryGain = audioCtx.createGain();
-      musicDryGain.gain.value = settings.slowedReverb ? 0.68 : 0.92;
+      musicDryGain.gain.value = 0.96 - settings.musicReverb * 0.4;
 
       // Lush stereo hall reverb bus (ConvolverNode)
       musicReverb = audioCtx.createConvolver();
       musicReverb.buffer = createReverbImpulse(audioCtx, 3.2, 2.5);
       musicReverbWet = audioCtx.createGain();
-      musicReverbWet.gain.value = settings.slowedReverb
-        ? bgMusicMode === 'battle' ? 0.44 : 0.56
-        : 0.08;
+      musicReverbWet.gain.value = 0.02 + settings.musicReverb * 0.74;
 
       // Warm filtered feedback delay/echo bus that blooms into the reverb tail
       musicDelay = audioCtx.createDelay(1.0);
-      musicDelay.delayTime.value = settings.slowedReverb
-        ? bgMusicMode === 'battle' ? 0.255 : 0.375
-        : bgMusicMode === 'battle' ? 0.192 : 0.288;
+      musicDelay.delayTime.value = Math.min(
+        0.75,
+        (bgMusicMode === 'battle' ? 0.21 : 0.31) / settings.musicSpeed
+      );
       musicDelayFilter = audioCtx.createBiquadFilter();
       musicDelayFilter.type = 'lowpass';
-      musicDelayFilter.frequency.value = settings.slowedReverb ? 1550 : 2400;
+      musicDelayFilter.frequency.value = 2800 - settings.musicWarmth * 1500;
       musicDelayFb = audioCtx.createGain();
-      musicDelayFb.gain.value = settings.slowedReverb ? 0.36 : 0.24;
+      musicDelayFb.gain.value = 0.08 + settings.musicReverb * 0.36;
       musicDelayWet = audioCtx.createGain();
-      musicDelayWet.gain.value = settings.slowedReverb
-        ? bgMusicMode === 'battle' ? 0.24 : 0.32
-        : 0.2;
+      musicDelayWet.gain.value = 0.04 + settings.musicReverb * 0.34;
 
       musicGain.connect(musicSubGuard);
       musicSubGuard.connect(musicBassBoost);
@@ -232,9 +246,11 @@ function ensureCustomAudioEl(): HTMLAudioElement | null {
 
 function applyCustomPlaybackStyle(el: HTMLAudioElement): void {
   el.volume = clamp01(settings.musicVolume * 0.82);
-  const rate = settings.slowedReverb ? SLOWED_PITCH : 1.0;
+  const rate = clampSpeed(settings.musicSpeed);
   try {
-    (el as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = !settings.slowedReverb;
+    // Allow natural vinyl/tape pitch shift whenever speed differs noticeably from 1.0x
+    const keepPitch = Math.abs(rate - 1) < 0.025;
+    (el as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = keepPitch;
     el.playbackRate = rate;
   } catch {
     // ignore unsupported browsers
@@ -242,39 +258,41 @@ function applyCustomPlaybackStyle(el: HTMLAudioElement): void {
 }
 
 function syncGains(): void {
-  const sr = settings.slowedReverb;
-  const bb = settings.bassBoost;
+  const rev = clamp01(settings.musicReverb);
+  const bass = clamp01(settings.musicBass);
+  const warmth = clamp01(settings.musicWarmth);
+  const speed = clampSpeed(settings.musicSpeed);
   const isBattle = bgMusicMode === 'battle';
   if (audioCtx && musicGain) {
-    const target = settings.musicEnabled && !bgMusicHeld ? settings.musicVolume * (sr ? 1.0 : 0.94) : 0;
+    const target = settings.musicEnabled && !bgMusicHeld ? settings.musicVolume * (0.94 + rev * 0.08) : 0;
     musicGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.03);
   }
   if (audioCtx && musicBassBoost) {
-    const targetDb = bb ? (isBattle ? 6.8 : 5.5) : 0;
-    musicBassBoost.gain.setTargetAtTime(targetDb, audioCtx.currentTime, 0.08);
+    const targetDb = bass * (isBattle ? 10.2 : 9.4);
+    musicBassBoost.gain.setTargetAtTime(targetDb, audioCtx.currentTime, 0.06);
   }
   if (audioCtx && musicToneFilter) {
-    const targetHz = sr ? (isBattle ? 2450 : 1950) : 14000;
-    musicToneFilter.frequency.setTargetAtTime(targetHz, audioCtx.currentTime, 0.08);
+    const targetHz = getToneCutoffHz(warmth, isBattle);
+    musicToneFilter.frequency.setTargetAtTime(targetHz, audioCtx.currentTime, 0.06);
   }
   if (audioCtx && musicDryGain) {
-    musicDryGain.gain.setTargetAtTime(sr ? (isBattle ? 0.72 : 0.64) : 0.92, audioCtx.currentTime, 0.08);
+    musicDryGain.gain.setTargetAtTime(0.96 - rev * (isBattle ? 0.34 : 0.42), audioCtx.currentTime, 0.07);
   }
   if (audioCtx && musicReverbWet) {
-    musicReverbWet.gain.setTargetAtTime(sr ? (isBattle ? 0.44 : 0.58) : 0.08, audioCtx.currentTime, 0.1);
+    musicReverbWet.gain.setTargetAtTime(0.02 + rev * (isBattle ? 0.66 : 0.78), audioCtx.currentTime, 0.08);
   }
   if (audioCtx && musicDelay) {
-    const targetDelay = sr ? (isBattle ? 0.255 : 0.375) : (isBattle ? 0.192 : 0.288);
+    const targetDelay = Math.min(0.75, (isBattle ? 0.21 : 0.31) / speed);
     musicDelay.delayTime.setTargetAtTime(targetDelay, audioCtx.currentTime, 0.08);
   }
   if (audioCtx && musicDelayFilter) {
-    musicDelayFilter.frequency.setTargetAtTime(sr ? 1550 : 2400, audioCtx.currentTime, 0.08);
+    musicDelayFilter.frequency.setTargetAtTime(2800 - warmth * 1500, audioCtx.currentTime, 0.07);
   }
   if (audioCtx && musicDelayFb) {
-    musicDelayFb.gain.setTargetAtTime(sr ? 0.36 : 0.24, audioCtx.currentTime, 0.08);
+    musicDelayFb.gain.setTargetAtTime(0.08 + rev * 0.36, audioCtx.currentTime, 0.07);
   }
   if (audioCtx && musicDelayWet) {
-    musicDelayWet.gain.setTargetAtTime(sr ? (isBattle ? 0.24 : 0.32) : (isBattle ? 0.18 : 0.24), audioCtx.currentTime, 0.08);
+    musicDelayWet.gain.setTargetAtTime(0.04 + rev * (isBattle ? 0.28 : 0.36), audioCtx.currentTime, 0.07);
   }
   if (audioCtx && sfxGain) {
     const target = settings.sfxEnabled ? settings.sfxVolume * 0.96 : 0;
@@ -639,8 +657,8 @@ function tickBgMusic(): void {
 
   const isBattle = bgMusicMode === 'battle';
   const idx = bgStep % 96;
-  const p = settings.slowedReverb ? SLOWED_PITCH : 1.0;
-  const d = settings.slowedReverb ? SLOWED_TEMPO_SCALE * 1.12 : 1.0;
+  const p = clampSpeed(settings.musicSpeed);
+  const d = (1 / p) * (1 + clamp01(settings.musicReverb) * 0.22);
 
   if (isBattle) {
     const lead = BATTLE_LEAD[idx];
@@ -823,7 +841,7 @@ function startActiveBgPlayback(forceRestart = false): void {
   getCtx();
   syncGains();
   const baseMs = bgMusicMode === 'battle' ? 128 : 192;
-  const intervalMs = settings.slowedReverb ? Math.round(baseMs * SLOWED_TEMPO_SCALE) : baseMs;
+  const intervalMs = Math.round(baseMs / clampSpeed(settings.musicSpeed));
   bgTimer = setInterval(tickBgMusic, intervalMs);
 }
 
@@ -861,17 +879,44 @@ export function stopBgMusic(): void {
 
 export function setAudioSettings(next: Partial<AudioSettings>): void {
   const prevEnabled = settings.musicEnabled;
-  const prevSlowed = settings.slowedReverb;
+  const prevSpeed = settings.musicSpeed;
+  const nextSlowed = next.slowedReverb ?? settings.slowedReverb;
+  const nextBassBool = next.bassBoost ?? settings.bassBoost;
   settings = {
     musicEnabled: next.musicEnabled ?? settings.musicEnabled,
     sfxEnabled: next.sfxEnabled ?? settings.sfxEnabled,
     musicVolume: next.musicVolume !== undefined ? clamp01(next.musicVolume) : settings.musicVolume,
     sfxVolume: next.sfxVolume !== undefined ? clamp01(next.sfxVolume) : settings.sfxVolume,
-    slowedReverb: next.slowedReverb ?? settings.slowedReverb,
-    bassBoost: next.bassBoost ?? settings.bassBoost,
+    slowedReverb: nextSlowed,
+    bassBoost: nextBassBool,
+    musicSpeed:
+      next.musicSpeed !== undefined
+        ? clampSpeed(next.musicSpeed)
+        : next.slowedReverb !== undefined
+          ? next.slowedReverb ? DEFAULT_SPEED : 1.0
+          : settings.musicSpeed,
+    musicReverb:
+      next.musicReverb !== undefined
+        ? clamp01(next.musicReverb)
+        : next.slowedReverb !== undefined
+          ? next.slowedReverb ? DEFAULT_REVERB : 0.12
+          : settings.musicReverb,
+    musicBass:
+      next.musicBass !== undefined
+        ? clamp01(next.musicBass)
+        : next.bassBoost !== undefined
+          ? next.bassBoost ? DEFAULT_BASS : 0
+          : settings.musicBass,
+    musicWarmth:
+      next.musicWarmth !== undefined
+        ? clamp01(next.musicWarmth)
+        : next.slowedReverb !== undefined
+          ? next.slowedReverb ? DEFAULT_WARMTH : 0.1
+          : settings.musicWarmth,
   };
   syncGains();
 
+  const speedChanged = Math.abs(prevSpeed - settings.musicSpeed) > 0.005;
   if (!settings.musicEnabled) {
     pendingBgStart = false;
     stopSynthLoop();
@@ -880,15 +925,15 @@ export function setAudioSettings(next: Partial<AudioSettings>): void {
     isUserActive() &&
     !bgMusicHeld &&
     (!prevEnabled ||
-      prevSlowed !== settings.slowedReverb ||
+      speedChanged ||
       (!bgTimer && !customTrackUrls[bgMusicMode]) ||
       (customTrackUrls[bgMusicMode] && customAudioEl?.paused))
   ) {
-    if (prevSlowed !== settings.slowedReverb && bgTimer && !customTrackUrls[bgMusicMode]) {
-      // Restart interval immediately at the new slowed/normal tempo without losing song position
+    if (speedChanged && bgTimer && !customTrackUrls[bgMusicMode]) {
+      // Restart interval immediately at the new tempo without losing song position
       stopSynthLoop();
       const baseMs = bgMusicMode === 'battle' ? 128 : 192;
-      const intervalMs = settings.slowedReverb ? Math.round(baseMs * SLOWED_TEMPO_SCALE) : baseMs;
+      const intervalMs = Math.round(baseMs / clampSpeed(settings.musicSpeed));
       bgTimer = setInterval(tickBgMusic, intervalMs);
     } else {
       startActiveBgPlayback(false);

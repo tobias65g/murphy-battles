@@ -141,6 +141,30 @@ html.theme-dark .notebook-grid-bg {
   box-shadow: 3px 3px 0px #09090b;
 }
 
+/* High-contrast comic-notebook brand nameplate so the game title always pops in dark mode */
+.game-brand-title {
+  background-color: #0f172a;
+  color: #f8fafc;
+  border: 2px solid #0f172a;
+  box-shadow: 3px 3px 0px #fbbf24;
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+.game-brand-title:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #fbbf24;
+}
+html.theme-dark .game-brand-title {
+  background-color: #ffffff;
+  color: #09090b;
+  border: 2px solid #fbbf24;
+  box-shadow: 3px 3px 0px #fbbf24;
+}
+html.theme-dark .game-brand-title:hover {
+  background-color: #fef9c3;
+  color: #09090b;
+  box-shadow: 4px 4px 0px #f59e0b;
+}
+
 /* Pure high-contrast backdrop for character selection (white in light mode, pure black in dark mode) */
 .collection-stage-bg {
   background-color: #ffffff;

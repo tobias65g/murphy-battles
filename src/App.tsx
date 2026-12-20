@@ -256,6 +256,10 @@ export default function App() {
       sfxVolume: save.settings.sfxVolume / 100,
       slowedReverb: save.settings.slowedReverb,
       bassBoost: save.settings.bassBoost,
+      musicSpeed: save.settings.musicSpeed / 100,
+      musicReverb: save.settings.musicReverb / 100,
+      musicBass: save.settings.musicBass / 100,
+      musicWarmth: save.settings.musicWarmth / 100,
     });
   }, [
     save.settings.musicEnabled,
@@ -264,6 +268,10 @@ export default function App() {
     save.settings.sfxVolume,
     save.settings.slowedReverb,
     save.settings.bassBoost,
+    save.settings.musicSpeed,
+    save.settings.musicReverb,
+    save.settings.musicBass,
+    save.settings.musicWarmth,
   ]);
 
   // Hydrate locally saved custom audio tracks from IndexedDB
@@ -1223,7 +1231,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setTab('arena')}
-              className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer font-display"
+              className="game-brand-title px-2.5 sm:px-3 py-1 rounded-lg text-sm sm:text-lg font-black tracking-tight whitespace-nowrap shrink-0 cursor-pointer font-display"
             >
               Bitwa w Zeszycie
             </button>
@@ -1371,7 +1379,7 @@ export default function App() {
 
       {arenaMode === 'none' && (serverConfig.announcement || serverConfig.doubleCoinsEvent) && (
         <div className="bg-amber-300 border-b-2 border-slate-900 px-4 py-2">
-          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-center gap-3 text-xs font-black text-slate-900">
+          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-center gap-3 text-xs font-black text-slate-950">
             {serverConfig.announcement && (
               <span className="inline-flex items-center gap-1.5">
                 <Megaphone className="w-3.5 h-3.5" />

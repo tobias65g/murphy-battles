@@ -43,6 +43,10 @@ export interface GameSettings {
   sfxVolume: number; // 0..100
   slowedReverb: boolean;
   bassBoost: boolean;
+  musicSpeed: number; // 70..125 (0.70x..1.25x tempo & pitch)
+  musicReverb: number; // 0..100
+  musicBass: number; // 0..100
+  musicWarmth: number; // 0..100
   cameraShake: boolean;
   showDamageNumbers: boolean;
   showKillFeed: boolean;
@@ -61,6 +65,10 @@ export const DEFAULT_SETTINGS: GameSettings = {
   sfxVolume: 80,
   slowedReverb: true,
   bassBoost: true,
+  musicSpeed: 84,
+  musicReverb: 62,
+  musicBass: 55,
+  musicWarmth: 60,
   cameraShake: true,
   showDamageNumbers: true,
   showKillFeed: true,
@@ -590,6 +598,30 @@ function normalizeSettings(raw?: Partial<GameSettings> | null): GameSettings {
       typeof raw.slowedReverb === 'boolean' ? raw.slowedReverb : DEFAULT_SETTINGS.slowedReverb,
     bassBoost:
       typeof raw.bassBoost === 'boolean' ? raw.bassBoost : DEFAULT_SETTINGS.bassBoost,
+    musicSpeed:
+      typeof raw.musicSpeed === 'number' && Number.isFinite(raw.musicSpeed)
+        ? Math.max(70, Math.min(125, Math.round(raw.musicSpeed)))
+        : raw.slowedReverb === false
+          ? 100
+          : DEFAULT_SETTINGS.musicSpeed,
+    musicReverb:
+      typeof raw.musicReverb === 'number' && Number.isFinite(raw.musicReverb)
+        ? Math.max(0, Math.min(100, Math.round(raw.musicReverb)))
+        : raw.slowedReverb === false
+          ? 12
+          : DEFAULT_SETTINGS.musicReverb,
+    musicBass:
+      typeof raw.musicBass === 'number' && Number.isFinite(raw.musicBass)
+        ? Math.max(0, Math.min(100, Math.round(raw.musicBass)))
+        : raw.bassBoost === false
+          ? 0
+          : DEFAULT_SETTINGS.musicBass,
+    musicWarmth:
+      typeof raw.musicWarmth === 'number' && Number.isFinite(raw.musicWarmth)
+        ? Math.max(0, Math.min(100, Math.round(raw.musicWarmth)))
+        : raw.slowedReverb === false
+          ? 10
+          : DEFAULT_SETTINGS.musicWarmth,
     cameraShake: typeof raw.cameraShake === 'boolean' ? raw.cameraShake : DEFAULT_SETTINGS.cameraShake,
     showDamageNumbers:
       typeof raw.showDamageNumbers === 'boolean' ? raw.showDamageNumbers : DEFAULT_SETTINGS.showDamageNumbers,
