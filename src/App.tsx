@@ -1288,11 +1288,12 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setAdminPanelOpen(true)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 text-amber-300 border-2 border-slate-900 text-xs font-black hover:bg-slate-800 cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 text-amber-300 border-2 border-slate-900 text-xs font-black hover:bg-slate-800 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
                   title="Otwórz Panel Administratora"
+                  aria-label="Panel Administratora"
                 >
                   <Shield className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Admin</span>
+                  <span>Admin</span>
                 </button>
               )}
               {authUser ? (

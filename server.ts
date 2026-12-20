@@ -4,6 +4,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { WebSocketServer, WebSocket } from 'ws';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
   ARENA_MAPS,
   type ArenaMapDefinition,
@@ -75,6 +76,15 @@ const accounts = new Map<string, AccountRecord>();
 const authSessions = new Map<string, AuthSessionRecord>();
 const authRateLimits = new Map<string, { count: number; resetAt: number }>();
 let serverConfig: ServerConfig = { ...DEFAULT_SERVER_CONFIG };
+
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim();
+const SUPABASE_SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+const supabase: SupabaseClient | null =
+  SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
+    ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+    : null;
 
 const AUTH_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const USERNAME_RE = /^[a-zA-Z0-9._-]{3,24}$/;
@@ -181,6 +191,37 @@ function sanitizeAccountForClient(acc: AccountRecord) {
           0
         )
       : 0;
+  const unlockedFighters = Array.isArray(save?.unlockedFighters)
+    ? save.unlockedFighters.filter((x: unknown): x is string => typeof x === 'string')
+    : ['woren'];
+  const unlockedSkins: Record<string, string[]> = {};
+  if (save?.unlockedSkins && typeof save.unlockedSkins === 'object') {
+    for (const [k, v] of Object.entries(save.unlockedSkins)) {
+      if (Array.isArray(v)) {
+        unlockedSkins[k] = v.filter((x: unknown): x is string => typeof x === 'string');
+      }
+    }
+  }
+  const unlockedWeapons = Array.isArray(save?.unlockedWeapons)
+    ? save.unlockedWeapons.filter((x: unknown): x is string => typeof x === 'string')
+    : ['olowek-hb'];
+  const unlockedEmotes = Array.isArray(save?.unlockedEmotes)
+    ? save.unlockedEmotes.filter((x: unknown): x is string => typeof x === 'string')
+    : ['gg-antek'];
+  const fighterLevels: Record<string, number> = {};
+  if (save?.fighterLevels && typeof save.fighterLevels === 'object') {
+    for (const [k, v] of Object.entries(save.fighterLevels)) {
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        fighterLevels[k] = Math.max(1, Math.min(10, Math.floor(v)));
+      }
+    }
+  }
+  const sanitizedCrowns: Record<string, number> = {};
+  for (const [k, v] of Object.entries(fighterCrowns)) {
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      sanitizedCrowns[k] = Math.max(0, Math.min(99_999, Math.floor(v)));
+    }
+  }
   return {
     username: acc.username,
     isAdmin: acc.isAdmin,
@@ -190,9 +231,18 @@ function sanitizeAccountForClient(acc: AccountRecord) {
     coins: typeof save?.coins === 'number' ? Math.max(0, Math.floor(save.coins)) : 0,
     wins: typeof save?.wins === 'number' ? Math.max(0, Math.floor(save.wins)) : 0,
     matchesPlayed: typeof save?.matchesPlayed === 'number' ? Math.max(0, Math.floor(save.matchesPlayed)) : 0,
+    chestsOpened: typeof save?.chestsOpened === 'number' ? Math.max(0, Math.floor(save.chestsOpened)) : 0,
+    doubleCoinMatches: typeof save?.doubleCoinMatches === 'number' ? Math.max(0, Math.floor(save.doubleCoinMatches)) : 0,
+    crownShieldMatches: typeof save?.crownShieldMatches === 'number' ? Math.max(0, Math.floor(save.crownShieldMatches)) : 0,
     totalCrowns,
     unlockedFightersCount,
     unlockedSkinsCount,
+    unlockedFighters,
+    unlockedSkins,
+    unlockedWeapons,
+    unlockedEmotes,
+    fighterLevels,
+    fighterCrowns: sanitizedCrowns,
     selectedFighterId: typeof save?.selectedFighterId === 'string' ? save.selectedFighterId : 'woren',
     createdAt: acc.createdAt,
     updatedAt: acc.updatedAt,
@@ -254,6 +304,146 @@ function saveAccountsStoreNow(): void {
     fs.writeFileSync(ACCOUNTS_FILE, JSON.stringify(payload, null, 2), { mode: 0o600 });
   } catch (err) {
     console.error('Failed saving accounts store:', err);
+  }
+}
+
+function accountToDbRow(acc: AccountRecord) {
+  return {
+    username_lower: acc.usernameLower,
+    username: acc.username,
+    password_hash: acc.passwordHash,
+    is_admin: acc.isAdmin,
+    banned: acc.banned,
+    player_id: acc.playerId,
+    save: acc.save,
+    created_at: acc.createdAt,
+    updated_at: acc.updatedAt,
+    last_login_at: acc.lastLoginAt,
+  };
+}
+
+function dbRowToAccount(row: Record<string, any>): AccountRecord | null {
+  if (!row || typeof row.username_lower !== 'string' || typeof row.password_hash !== 'string') {
+    return null;
+  }
+  return {
+    username: typeof row.username === 'string' ? row.username : row.username_lower,
+    usernameLower: row.username_lower,
+    passwordHash: row.password_hash,
+    isAdmin: Boolean(row.is_admin),
+    banned: Boolean(row.banned),
+    playerId:
+      typeof row.player_id === 'string' && row.player_id
+        ? row.player_id
+        : `p-${crypto.randomBytes(6).toString('hex')}`,
+    save: row.save && typeof row.save === 'object' ? (row.save as Record<string, unknown>) : null,
+    createdAt: Number(row.created_at) || Date.now(),
+    updatedAt: Number(row.updated_at) || Date.now(),
+    lastLoginAt: Number(row.last_login_at) || Date.now(),
+  };
+}
+
+function persistAccount(acc: AccountRecord): void {
+  saveAccountsStoreNow();
+  if (!supabase) return;
+  supabase
+    .from('game_accounts')
+    .upsert(accountToDbRow(acc), { onConflict: 'username_lower' })
+    .then(({ error }) => {
+      if (error) console.error('Supabase account upsert failed:', error.message);
+    });
+}
+
+function persistDeleteAccount(usernameLower: string): void {
+  saveAccountsStoreNow();
+  if (!supabase) return;
+  supabase
+    .from('game_accounts')
+    .delete()
+    .eq('username_lower', usernameLower)
+    .then(({ error }) => {
+      if (error) console.error('Supabase account delete failed:', error.message);
+    });
+}
+
+function persistServerConfig(): void {
+  saveAccountsStoreNow();
+  if (!supabase) return;
+  supabase
+    .from('game_server_config')
+    .upsert(
+      {
+        id: 'main',
+        announcement: serverConfig.announcement,
+        double_coins_event: serverConfig.doubleCoinsEvent,
+        skin_drop_multiplier: serverConfig.skinDropMultiplier,
+        maintenance_mode: serverConfig.maintenanceMode,
+        updated_at: Date.now(),
+      },
+      { onConflict: 'id' }
+    )
+    .then(({ error }) => {
+      if (error) console.error('Supabase server config upsert failed:', error.message);
+    });
+}
+
+async function loadAccountsStoreFromSupabase(): Promise<void> {
+  if (!supabase) {
+    console.log('Supabase not configured — using local .data/accounts.json store.');
+    return;
+  }
+  try {
+    const { data: accRows, error: accErr } = await supabase
+      .from('game_accounts')
+      .select('*');
+    if (accErr) {
+      console.error('Supabase load game_accounts failed:', accErr.message);
+      return;
+    }
+
+    if (Array.isArray(accRows) && accRows.length > 0) {
+      accounts.clear();
+      for (const row of accRows) {
+        const parsed = dbRowToAccount(row);
+        if (parsed) accounts.set(parsed.usernameLower, parsed);
+      }
+      console.log(`Loaded ${accounts.size} account(s) from Supabase.`);
+    } else if (accounts.size > 0) {
+      const seedRows = Array.from(accounts.values()).map(accountToDbRow);
+      const { error: seedErr } = await supabase
+        .from('game_accounts')
+        .upsert(seedRows, { onConflict: 'username_lower' });
+      if (seedErr) {
+        console.error('Supabase initial account seed failed:', seedErr.message);
+      } else {
+        console.log(`Seeded ${seedRows.length} local account(s) into Supabase.`);
+      }
+    }
+
+    const { data: cfgRow, error: cfgErr } = await supabase
+      .from('game_server_config')
+      .select('*')
+      .eq('id', 'main')
+      .maybeSingle();
+    if (cfgErr) {
+      console.error('Supabase load game_server_config failed:', cfgErr.message);
+    } else if (cfgRow) {
+      serverConfig = {
+        announcement:
+          typeof cfgRow.announcement === 'string' ? cfgRow.announcement.slice(0, 200) : '',
+        doubleCoinsEvent: Boolean(cfgRow.double_coins_event),
+        skinDropMultiplier:
+          typeof cfgRow.skin_drop_multiplier === 'number' &&
+          Number.isFinite(cfgRow.skin_drop_multiplier)
+            ? Math.max(0.5, Math.min(5, cfgRow.skin_drop_multiplier))
+            : 1,
+        maintenanceMode: Boolean(cfgRow.maintenance_mode),
+      };
+    } else {
+      persistServerConfig();
+    }
+  } catch (err) {
+    console.error('Supabase startup sync error:', err);
   }
 }
 
@@ -1159,6 +1349,7 @@ function randomCode(len: number): string {
 }
 
 async function startServer() {
+  await loadAccountsStoreFromSupabase();
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '512kb' }));
@@ -1226,7 +1417,7 @@ async function startServer() {
       ensureSaveObject(adminAcc);
     }
     accounts.set(usernameLower, adminAcc);
-    saveAccountsStoreNow();
+    persistAccount(adminAcc);
     const token = createAuthSession(usernameLower);
     res.status(201).json({
       token,
@@ -1281,7 +1472,7 @@ async function startServer() {
       ensureSaveObject(acc);
     }
     accounts.set(usernameLower, acc);
-    saveAccountsStoreNow();
+    persistAccount(acc);
     const token = createAuthSession(usernameLower);
     res.status(201).json({
       token,
@@ -1335,7 +1526,7 @@ async function startServer() {
         adminAcc.lastLoginAt = now;
         adminAcc.updatedAt = now;
       }
-      saveAccountsStoreNow();
+      persistAccount(adminAcc);
       const token = createAuthSession(usernameLower);
       res.json({
         token,
@@ -1360,7 +1551,7 @@ async function startServer() {
       return;
     }
     acc.lastLoginAt = Date.now();
-    saveAccountsStoreNow();
+    persistAccount(acc);
     const token = createAuthSession(usernameLower);
     res.json({
       token,
@@ -1412,7 +1603,7 @@ async function startServer() {
     }
     acc.passwordHash = await hashPasswordAsync(newPassword);
     acc.updatedAt = Date.now();
-    saveAccountsStoreNow();
+    persistAccount(acc);
     revokeUserSessions(acc.usernameLower);
     const nextToken = createAuthSession(acc.usernameLower);
     res.json({
@@ -1439,7 +1630,7 @@ async function startServer() {
     }
     acc.save = sanitized;
     acc.updatedAt = Date.now();
-    saveAccountsStoreNow();
+    persistAccount(acc);
     res.json({ ok: true });
   });
 
@@ -1474,17 +1665,54 @@ async function startServer() {
       save.coins = Math.max(0, Math.min(999_999_999, Math.floor(body.coins)));
     }
     if (typeof body.addCoins === 'number' && Number.isFinite(body.addCoins)) {
-      save.coins = Math.max(0, Math.min(999_999_999, Math.floor((save.coins || 0) + body.addCoins)));
+      save.coins = Math.max(0, Math.min(999_999_999, Math.floor((Number(save.coins) || 0) + body.addCoins)));
     }
     if (typeof body.wins === 'number' && Number.isFinite(body.wins)) {
       save.wins = Math.max(0, Math.min(999_999, Math.floor(body.wins)));
     }
+    if (typeof body.addWins === 'number' && Number.isFinite(body.addWins)) {
+      save.wins = Math.max(0, Math.min(999_999, Math.floor((Number(save.wins) || 0) + body.addWins)));
+    }
+    if (typeof body.matchesPlayed === 'number' && Number.isFinite(body.matchesPlayed)) {
+      save.matchesPlayed = Math.max(0, Math.min(999_999, Math.floor(body.matchesPlayed)));
+    }
+    if (typeof body.chestsOpened === 'number' && Number.isFinite(body.chestsOpened)) {
+      save.chestsOpened = Math.max(0, Math.min(999_999, Math.floor(body.chestsOpened)));
+    }
+    if (body.resetStats === true) {
+      save.wins = 0;
+      save.worenWins = 0;
+      save.matchesPlayed = 0;
+      save.onlineMatchesPlayed = 0;
+      save.totalDamageDealt = 0;
+      save.chestsOpened = 0;
+    }
     if (body.unlockAll === true) {
       grantUnlockAllOnSave(save);
     }
+    if (body.grantAllFighters === true) {
+      save.unlockedFighters = FIGHTERS.map((f) => f.id);
+      save.unlockedSkins = save.unlockedSkins && typeof save.unlockedSkins === 'object' ? save.unlockedSkins : {};
+      save.fighterLevels = save.fighterLevels && typeof save.fighterLevels === 'object' ? save.fighterLevels : {};
+      for (const f of FIGHTERS) {
+        if (!Array.isArray(save.unlockedSkins[f.id]) || save.unlockedSkins[f.id].length === 0) {
+          save.unlockedSkins[f.id] = ['default'];
+        }
+        if (!save.unlockedSkins[f.id].includes('default')) save.unlockedSkins[f.id].unshift('default');
+        if (!save.fighterLevels[f.id]) save.fighterLevels[f.id] = 1;
+      }
+    }
+    if (body.resetFighters === true) {
+      save.unlockedFighters = ['woren'];
+      save.unlockedSkins = { woren: ['default'] };
+      save.equippedSkins = { woren: 'default' };
+      save.selectedFighterId = 'woren';
+      save.fighterLevels = { woren: 1 };
+      save.fighterCrowns = { woren: 0 };
+    }
     if (body.grantAllDoublemark === true) {
       const dm = getFighterById('doublemark');
-      const curFighters = Array.isArray(save.unlockedFighters) ? save.unlockedFighters : ['woren'];
+      const curFighters = Array.isArray(save.unlockedFighters) ? [...save.unlockedFighters] : ['woren'];
       if (!curFighters.includes('doublemark')) curFighters.push('doublemark');
       save.unlockedFighters = curFighters;
       save.unlockedSkins = save.unlockedSkins && typeof save.unlockedSkins === 'object' ? save.unlockedSkins : {};
@@ -1492,12 +1720,45 @@ async function startServer() {
     }
     if (typeof body.grantFighterId === 'string' && FIGHTERS.some((f) => f.id === body.grantFighterId)) {
       const fId = body.grantFighterId;
-      const curFighters = Array.isArray(save.unlockedFighters) ? save.unlockedFighters : ['woren'];
+      const curFighters = Array.isArray(save.unlockedFighters) ? [...save.unlockedFighters] : ['woren'];
       if (!curFighters.includes(fId)) curFighters.push(fId);
       save.unlockedFighters = curFighters;
       save.unlockedSkins = save.unlockedSkins && typeof save.unlockedSkins === 'object' ? save.unlockedSkins : {};
       if (!Array.isArray(save.unlockedSkins[fId])) save.unlockedSkins[fId] = ['default'];
       if (!save.unlockedSkins[fId].includes('default')) save.unlockedSkins[fId].unshift('default');
+      save.fighterLevels = save.fighterLevels && typeof save.fighterLevels === 'object' ? save.fighterLevels : {};
+      if (!save.fighterLevels[fId]) save.fighterLevels[fId] = 1;
+    }
+    if (typeof body.removeFighterId === 'string' && FIGHTERS.some((f) => f.id === body.removeFighterId)) {
+      const fId = body.removeFighterId;
+      const curFighters = Array.isArray(save.unlockedFighters) ? save.unlockedFighters.filter((x: string) => x !== fId) : [];
+      if (curFighters.length === 0) {
+        curFighters.push('woren');
+      }
+      save.unlockedFighters = curFighters;
+      if (save.unlockedSkins && typeof save.unlockedSkins === 'object') {
+        if (fId === curFighters[0] && curFighters.length === 1) {
+          save.unlockedSkins[fId] = ['default'];
+        } else {
+          delete save.unlockedSkins[fId];
+        }
+      }
+      if (save.equippedSkins && typeof save.equippedSkins === 'object') {
+        if (fId === curFighters[0] && curFighters.length === 1) {
+          save.equippedSkins[fId] = 'default';
+        } else {
+          delete save.equippedSkins[fId];
+        }
+      }
+      if (save.fighterLevels && typeof save.fighterLevels === 'object' && fId !== curFighters[0]) {
+        delete save.fighterLevels[fId];
+      }
+      if (save.fighterCrowns && typeof save.fighterCrowns === 'object' && fId !== curFighters[0]) {
+        delete save.fighterCrowns[fId];
+      }
+      if (save.selectedFighterId === fId || !curFighters.includes(save.selectedFighterId)) {
+        save.selectedFighterId = curFighters[0];
+      }
     }
     if (body.grantSkin && typeof body.grantSkin === 'object') {
       const fId = String(body.grantSkin.fighterId || '');
@@ -1505,15 +1766,111 @@ async function startServer() {
       const fighterDef = FIGHTERS.find((f) => f.id === fId);
       if (fighterDef && fighterDef.skins.some((s) => s.id === sId)) {
         save.unlockedSkins = save.unlockedSkins && typeof save.unlockedSkins === 'object' ? save.unlockedSkins : {};
-        const curSkins = Array.isArray(save.unlockedSkins[fId]) ? save.unlockedSkins[fId] : ['default'];
+        const curSkins = Array.isArray(save.unlockedSkins[fId]) ? [...save.unlockedSkins[fId]] : ['default'];
         if (!curSkins.includes(sId)) curSkins.push(sId);
         save.unlockedSkins[fId] = curSkins;
+      }
+    }
+    if (body.removeSkin && typeof body.removeSkin === 'object') {
+      const fId = String(body.removeSkin.fighterId || '');
+      const sId = String(body.removeSkin.skinId || '');
+      if (sId !== 'default' && FIGHTERS.some((f) => f.id === fId)) {
+        save.unlockedSkins = save.unlockedSkins && typeof save.unlockedSkins === 'object' ? save.unlockedSkins : {};
+        const curSkins = Array.isArray(save.unlockedSkins[fId])
+          ? save.unlockedSkins[fId].filter((x: string) => x !== sId)
+          : ['default'];
+        if (!curSkins.includes('default')) curSkins.unshift('default');
+        save.unlockedSkins[fId] = curSkins;
+        if (save.equippedSkins && typeof save.equippedSkins === 'object' && save.equippedSkins[fId] === sId) {
+          save.equippedSkins[fId] = 'default';
+        }
+      }
+    }
+    if (typeof body.grantAllSkinsForFighter === 'string') {
+      const fighterDef = FIGHTERS.find((f) => f.id === body.grantAllSkinsForFighter);
+      if (fighterDef) {
+        save.unlockedSkins = save.unlockedSkins && typeof save.unlockedSkins === 'object' ? save.unlockedSkins : {};
+        save.unlockedSkins[fighterDef.id] = fighterDef.skins.map((s) => s.id);
+      }
+    }
+    if (typeof body.removeAllSkinsForFighter === 'string') {
+      const fighterDef = FIGHTERS.find((f) => f.id === body.removeAllSkinsForFighter);
+      if (fighterDef) {
+        save.unlockedSkins = save.unlockedSkins && typeof save.unlockedSkins === 'object' ? save.unlockedSkins : {};
+        save.unlockedSkins[fighterDef.id] = ['default'];
+        if (save.equippedSkins && typeof save.equippedSkins === 'object') {
+          save.equippedSkins[fighterDef.id] = 'default';
+        }
+      }
+    }
+    if (typeof body.grantWeaponId === 'string' && WEAPONS.some((w) => w.id === body.grantWeaponId)) {
+      const curWeapons = Array.isArray(save.unlockedWeapons) ? [...save.unlockedWeapons] : ['olowek-hb'];
+      if (!curWeapons.includes(body.grantWeaponId)) curWeapons.push(body.grantWeaponId);
+      save.unlockedWeapons = curWeapons;
+    }
+    if (typeof body.removeWeaponId === 'string' && WEAPONS.some((w) => w.id === body.removeWeaponId)) {
+      const wId = body.removeWeaponId;
+      const curWeapons = Array.isArray(save.unlockedWeapons) ? save.unlockedWeapons.filter((x: string) => x !== wId) : [];
+      if (curWeapons.length === 0) curWeapons.push('olowek-hb');
+      save.unlockedWeapons = curWeapons;
+      if (save.equippedWeapons && typeof save.equippedWeapons === 'object') {
+        for (const [fId, eq] of Object.entries(save.equippedWeapons)) {
+          if (eq === wId) save.equippedWeapons[fId] = curWeapons[0];
+        }
+      }
+    }
+    if (body.grantAllWeapons === true) {
+      save.unlockedWeapons = WEAPONS.map((w) => w.id);
+    }
+    if (body.resetWeapons === true) {
+      save.unlockedWeapons = ['olowek-hb'];
+      save.equippedWeapons = { woren: 'olowek-hb' };
+    }
+    if (typeof body.grantEmoteId === 'string' && EMOTES.some((e) => e.id === body.grantEmoteId)) {
+      const curEmotes = Array.isArray(save.unlockedEmotes) ? [...save.unlockedEmotes] : ['gg-antek'];
+      if (!curEmotes.includes(body.grantEmoteId)) curEmotes.push(body.grantEmoteId);
+      save.unlockedEmotes = curEmotes;
+    }
+    if (typeof body.removeEmoteId === 'string' && EMOTES.some((e) => e.id === body.removeEmoteId)) {
+      const eId = body.removeEmoteId;
+      const curEmotes = Array.isArray(save.unlockedEmotes) ? save.unlockedEmotes.filter((x: string) => x !== eId) : [];
+      if (curEmotes.length === 0) curEmotes.push('gg-antek');
+      save.unlockedEmotes = curEmotes;
+      if (save.equippedEmoteId === eId) save.equippedEmoteId = curEmotes[0];
+    }
+    if (body.grantAllEmotes === true) {
+      save.unlockedEmotes = EMOTES.map((e) => e.id);
+    }
+    if (body.resetEmotes === true) {
+      save.unlockedEmotes = ['gg-antek'];
+      save.equippedEmoteId = 'gg-antek';
+    }
+    if (body.setFighterLevel && typeof body.setFighterLevel === 'object') {
+      const fId = String(body.setFighterLevel.fighterId || '');
+      const lvl = Number(body.setFighterLevel.level);
+      if (FIGHTERS.some((f) => f.id === fId) && Number.isFinite(lvl)) {
+        save.fighterLevels = save.fighterLevels && typeof save.fighterLevels === 'object' ? save.fighterLevels : {};
+        save.fighterLevels[fId] = Math.max(1, Math.min(10, Math.floor(lvl)));
       }
     }
     if (body.maxLevels === true) {
       save.fighterLevels = save.fighterLevels && typeof save.fighterLevels === 'object' ? save.fighterLevels : {};
       for (const f of FIGHTERS) {
         save.fighterLevels[f.id] = 10;
+      }
+    }
+    if (body.resetLevels === true) {
+      save.fighterLevels = {};
+      for (const f of FIGHTERS) {
+        save.fighterLevels[f.id] = 1;
+      }
+    }
+    if (body.setFighterCrowns && typeof body.setFighterCrowns === 'object') {
+      const fId = String(body.setFighterCrowns.fighterId || '');
+      const cr = Number(body.setFighterCrowns.crowns);
+      if (FIGHTERS.some((f) => f.id === fId) && Number.isFinite(cr)) {
+        save.fighterCrowns = save.fighterCrowns && typeof save.fighterCrowns === 'object' ? save.fighterCrowns : {};
+        save.fighterCrowns[fId] = Math.max(0, Math.min(99_999, Math.floor(cr)));
       }
     }
     if (typeof body.setCrowns === 'number' && Number.isFinite(body.setCrowns)) {
@@ -1541,6 +1898,47 @@ async function startServer() {
     if (body.resetWeekly === true) {
       delete save.weekly;
     }
+    if (body.resetPass === true) {
+      save.claimedPassTiers = [];
+    }
+    if (body.resetAccountSave === true) {
+      const keptNickname = typeof save.nickname === 'string' ? save.nickname : target.username;
+      const keptFriendCode = typeof save.friendCode === 'string' ? save.friendCode : `ANTEK-${randomCode(4)}`;
+      const keptFriendIds = Array.isArray(save.friendIds) ? save.friendIds : [];
+      target.save = {
+        playerId: target.playerId,
+        nickname: keptNickname,
+        friendCode: keptFriendCode,
+        coins: 0,
+        wins: 0,
+        worenWins: 0,
+        matchesPlayed: 0,
+        onlineMatchesPlayed: 0,
+        totalDamageDealt: 0,
+        chestsOpened: 0,
+        unlockedFighters: ['woren'],
+        unlockedSkins: { woren: ['default'] },
+        equippedSkins: { woren: 'default' },
+        unlockedWeapons: ['olowek-hb'],
+        equippedWeapons: { woren: 'olowek-hb' },
+        unlockedEmotes: ['gg-antek'],
+        equippedEmoteId: 'gg-antek',
+        doubleCoinMatches: 0,
+        crownShieldMatches: 0,
+        claimedPassTiers: [],
+        selectedFighterId: 'woren',
+        selectedMapId: 'zeszyt',
+        selectedBotCount: 4,
+        selectedTeamMode: 'solo',
+        selectedBotDifficulty: 'normal',
+        selectedMutator: 'random',
+        fighterLevels: { woren: 1 },
+        fighterCrowns: { woren: 0 },
+        friendIds: keptFriendIds,
+        claimedQuests: [],
+        repeatableWinProgress: 0,
+      };
+    }
     if (typeof body.banned === 'boolean' && !target.isAdmin) {
       target.banned = body.banned;
       if (target.banned) {
@@ -1548,7 +1946,7 @@ async function startServer() {
       }
     }
     target.updatedAt = Date.now();
-    saveAccountsStoreNow();
+    persistAccount(target);
     res.json({
       ok: true,
       account: sanitizeAccountForClient(target),
@@ -1569,7 +1967,7 @@ async function startServer() {
     }
     revokeUserSessions(targetLower);
     accounts.delete(targetLower);
-    saveAccountsStoreNow();
+    persistDeleteAccount(targetLower);
     res.json({ ok: true });
   });
 
@@ -1587,7 +1985,7 @@ async function startServer() {
     if (typeof body.maintenanceMode === 'boolean') {
       serverConfig.maintenanceMode = body.maintenanceMode;
     }
-    saveAccountsStoreNow();
+    persistServerConfig();
     res.json({ ok: true, serverConfig });
   });
 

@@ -13,7 +13,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { FIGHTERS } from '../shared/gameData';
+import { EMOTES, FIGHTERS, WEAPONS } from '../shared/gameData';
 import { PlayerSaveData } from '../utils/playerStore';
 
 interface AdminAccountRow {
@@ -25,9 +25,18 @@ interface AdminAccountRow {
   coins: number;
   wins: number;
   matchesPlayed: number;
+  chestsOpened: number;
+  doubleCoinMatches: number;
+  crownShieldMatches: number;
   totalCrowns: number;
   unlockedFightersCount: number;
   unlockedSkinsCount: number;
+  unlockedFighters: string[];
+  unlockedSkins: Record<string, string[]>;
+  unlockedWeapons: string[];
+  unlockedEmotes: string[];
+  fighterLevels: Record<string, number>;
+  fighterCrowns: Record<string, number>;
   selectedFighterId: string;
   createdAt: number;
   updatedAt: number;
@@ -81,9 +90,24 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
   const [selectedUser, setSelectedUser] = useState<string>(currentUsername);
   const [coinInput, setCoinInput] = useState('50000');
   const [crownInput, setCrownInput] = useState('250');
+  const [winsInput, setWinsInput] = useState('10');
+  const [doubleCoinInput, setDoubleCoinInput] = useState('10');
+  const [shieldInput, setShieldInput] = useState('10');
+  const [fighterLevelInput, setFighterLevelInput] = useState('10');
+  const [fighterCrownInput, setFighterCrownInput] = useState('250');
   const [grantFighterId, setGrantFighterId] = useState<string>(FIGHTERS[0]?.id || 'woren');
   const [grantSkinId, setGrantSkinId] = useState<string>(FIGHTERS[0]?.skins[1]?.id || 'default');
+  const [selectedWeaponId, setSelectedWeaponId] = useState<string>(WEAPONS[0]?.id || 'olowek-hb');
+  const [selectedEmoteId, setSelectedEmoteId] = useState<string>(EMOTES[0]?.id || 'gg-antek');
+  const [confirmFullReset, setConfirmFullReset] = useState(false);
   const [busyAction, setBusyAction] = useState(false);
+
+  const onServerConfigUpdatedRef = React.useRef(onServerConfigUpdated);
+  onServerConfigUpdatedRef.current = onServerConfigUpdated;
+  const onToastRef = React.useRef(onToast);
+  onToastRef.current = onToast;
+  const wasOpenRef = React.useRef(false);
+  const editorRef = React.useRef<HTMLDivElement | null>(null);
 
   const selectedFighterDef = FIGHTERS.find((f) => f.id === grantFighterId) || FIGHTERS[0];
 
@@ -101,28 +125,56 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        onToast(data?.error || 'Nie udało się pobrać danych panelu admina.', 'error');
+        onToastRef.current(data?.error || 'Nie udało się pobrać danych panelu admina.', 'error');
         return;
       }
       setAccounts(Array.isArray(data.accounts) ? data.accounts : []);
       if (data.stats) setStats(data.stats);
       if (data.serverConfig) {
         setConfig(data.serverConfig);
-        onServerConfigUpdated(data.serverConfig);
+        onServerConfigUpdatedRef.current(data.serverConfig);
       }
     } catch {
-      onToast('Brak połączenia z serwerem.', 'error');
+      onToastRef.current('Brak połączenia z serwerem.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [authToken, onServerConfigUpdated, onToast]);
+  }, [authToken]);
 
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpenRef.current) {
       setSelectedUser(currentUsername);
+      setConfirmFullReset(false);
       fetchOverview();
     }
+    wasOpenRef.current = open;
   }, [open, currentUsername, fetchOverview]);
+
+  const activeTarget = selectedUser || currentUsername;
+  const activeAccount = accounts.find(
+    (a) => a.username.toLowerCase() === activeTarget.toLowerCase()
+  );
+
+  // Sync editor numeric inputs whenever admin switches which account is selected
+  useEffect(() => {
+    if (!activeAccount) return;
+    setCoinInput(String(activeAccount.coins ?? 0));
+    setWinsInput(String(activeAccount.wins ?? 0));
+    setDoubleCoinInput(String(activeAccount.doubleCoinMatches ?? 0));
+    setShieldInput(String(activeAccount.crownShieldMatches ?? 0));
+    setFighterLevelInput(String(activeAccount.fighterLevels?.[grantFighterId] ?? 1));
+    setFighterCrownInput(String(activeAccount.fighterCrowns?.[grantFighterId] ?? 0));
+  }, [activeAccount?.username, grantFighterId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleSelectAccount = (username: string, scrollToEditor = false) => {
+    setSelectedUser(username);
+    setConfirmFullReset(false);
+    if (scrollToEditor) {
+      setTimeout(() => {
+        editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 30);
+    }
+  };
 
   if (!open) return null;
 
@@ -211,8 +263,6 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
     if (!q) return true;
     return a.username.toLowerCase().includes(q) || a.nickname.toLowerCase().includes(q);
   });
-
-  const activeTarget = selectedUser || currentUsername;
 
   return (
     <div
@@ -334,13 +384,18 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                       return (
                         <tr
                           key={acc.username}
-                          onClick={() => setSelectedUser(acc.username)}
+                          onClick={() => handleSelectAccount(acc.username, true)}
                           className={`cursor-pointer transition-colors ${
-                            isSel ? 'bg-amber-50' : 'hover:bg-slate-50'
+                            isSel ? 'bg-amber-100' : 'hover:bg-slate-50'
                           }`}
                         >
                           <td className="px-3 py-2.5 font-bold text-slate-900">
-                            <span>{acc.username}</span>
+                            <span className="inline-flex items-center gap-1.5">
+                              {isSel && (
+                                <span className="w-2 h-2 rounded-full bg-blue-700 inline-block shrink-0" />
+                              )}
+                              <span>{acc.username}</span>
+                            </span>
                             {acc.isAdmin && (
                               <span className="ml-1.5 text-[10px] font-black text-emerald-700">(Admin)</span>
                             )}
@@ -357,6 +412,18 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                           </td>
                           <td className="px-3 py-2.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                             <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleSelectAccount(acc.username, true)}
+                                className={`px-2 py-1 rounded-lg border text-[10px] font-black cursor-pointer ${
+                                  isSel
+                                    ? 'bg-blue-700 text-white border-slate-900'
+                                    : 'bg-white text-slate-900 border-slate-900 hover:bg-amber-200'
+                                }`}
+                                title={`Wybierz konto ${acc.username} do edycji`}
+                              >
+                                {isSel ? 'Wybrane' : 'Edytuj'}
+                              </button>
                               <button
                                 type="button"
                                 disabled={busyAction}
@@ -416,104 +483,567 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 </table>
               </div>
 
-              {/* Editor for selected user */}
-              <div className="p-4 rounded-xl bg-slate-50 border-2 border-slate-900 space-y-3">
-                <div className="text-sm font-black text-slate-900">
-                  Edycja konta: <span className="text-blue-700">{activeTarget}</span>
+              {/* Full editor for selected user */}
+              <div
+                ref={editorRef}
+                className="p-4 rounded-xl bg-slate-50 border-2 border-slate-900 space-y-4 scroll-mt-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-300">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label htmlFor="admin-target-select" className="text-sm font-black text-slate-900">
+                        Edycja konta:
+                      </label>
+                      <select
+                        id="admin-target-select"
+                        value={activeTarget}
+                        onChange={(e) => handleSelectAccount(e.target.value, false)}
+                        className="px-2.5 py-1.5 rounded-lg border-2 border-slate-900 bg-amber-100 text-xs font-black text-slate-900 cursor-pointer"
+                      >
+                        {accounts.map((acc) => (
+                          <option key={acc.username} value={acc.username}>
+                            {acc.username}
+                            {acc.isAdmin ? ' (Admin)' : ''}
+                            {acc.nickname && acc.nickname !== acc.username ? ` · ${acc.nickname}` : ''}
+                          </option>
+                        ))}
+                        {!accounts.some((a) => a.username.toLowerCase() === activeTarget.toLowerCase()) && (
+                          <option value={activeTarget}>{activeTarget}</option>
+                        )}
+                      </select>
+                    </div>
+                    {activeAccount && (
+                      <div className="text-[11px] font-medium text-slate-600">
+                        Ma: {activeAccount.coins.toLocaleString('pl-PL')} monet · {activeAccount.wins} wygr. ·{' '}
+                        {activeAccount.matchesPlayed} meczów · {activeAccount.chestsOpened} skrzynek · x2: {activeAccount.doubleCoinMatches} · tarcza: {activeAccount.crownShieldMatches}
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-[10px] font-bold text-slate-500">
+                    Zapis zmian trafia od razu na serwer
+                  </div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="flex items-center gap-2">
+
+                {/* Coins, Crowns, Wins, Boosters */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {/* Coins */}
+                  <div className="p-3 rounded-xl bg-white border border-slate-300 space-y-2">
+                    <div className="text-xs font-black text-slate-800">Monety</div>
                     <input
                       type="number"
                       min={0}
                       max={999999999}
                       value={coinInput}
                       onChange={(e) => setCoinInput(e.target.value)}
-                      className="flex-1 px-3 py-2 rounded-lg border-2 border-slate-900 bg-white text-xs font-mono-nums font-bold"
+                      className="w-full px-3 py-1.5 rounded-lg border-2 border-slate-900 bg-white text-xs font-mono-nums font-bold"
                     />
-                    <button
-                      type="button"
-                      disabled={busyAction}
-                      onClick={() =>
-                        updateUser(
-                          activeTarget,
-                          { coins: Number(coinInput) || 0 },
-                          `Ustawiono monety dla ${activeTarget}.`
-                        )
-                      }
-                      className="px-3 py-2 rounded-lg bg-amber-300 border-2 border-slate-900 text-xs font-black cursor-pointer hover:bg-amber-400"
-                    >
-                      Ustaw monety
-                    </button>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          updateUser(activeTarget, { coins: Math.max(0, Number(coinInput) || 0) }, `Ustawiono monety dla ${activeTarget}.`)
+                        }
+                        className="px-2.5 py-1.5 rounded-lg bg-amber-300 border border-slate-900 text-[11px] font-black cursor-pointer hover:bg-amber-400"
+                      >
+                        Ustaw
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          updateUser(activeTarget, { addCoins: Math.abs(Number(coinInput) || 0) }, `Dodano monety dla ${activeTarget}!`)
+                        }
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black cursor-pointer hover:bg-emerald-700"
+                      >
+                        + Dodaj
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          updateUser(activeTarget, { addCoins: -Math.abs(Number(coinInput) || 0) }, `Odebrano monety graczowi ${activeTarget}.`)
+                        }
+                        className="px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-black cursor-pointer hover:bg-red-700"
+                      >
+                        − Odejmij
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          updateUser(activeTarget, { coins: 0 }, `Wyzerowano monety dla ${activeTarget}.`)
+                        }
+                        className="px-2.5 py-1.5 rounded-lg bg-red-50 border border-red-400 text-red-900 text-[11px] font-black cursor-pointer hover:bg-red-100"
+                      >
+                        0
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  {/* Crowns (all fighters) */}
+                  <div className="p-3 rounded-xl bg-white border border-slate-300 space-y-2">
+                    <div className="text-xs font-black text-slate-800">Koronki (wszystkie postacie)</div>
                     <input
                       type="number"
                       min={0}
                       max={99999}
                       value={crownInput}
                       onChange={(e) => setCrownInput(e.target.value)}
-                      className="flex-1 px-3 py-2 rounded-lg border-2 border-slate-900 bg-white text-xs font-mono-nums font-bold"
+                      className="w-full px-3 py-1.5 rounded-lg border-2 border-slate-900 bg-white text-xs font-mono-nums font-bold"
                     />
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          updateUser(activeTarget, { setAllCrowns: Math.max(0, Number(crownInput) || 0) }, `Ustawiono koronki wszystkich postaci dla ${activeTarget}.`)
+                        }
+                        className="px-2.5 py-1.5 rounded-lg bg-blue-700 text-white text-[11px] font-black cursor-pointer hover:bg-blue-800"
+                      >
+                        Ustaw wszystkim
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          updateUser(activeTarget, { setAllCrowns: 0 }, `Wyzerowano wszystkie koronki dla ${activeTarget}.`)
+                        }
+                        className="px-2.5 py-1.5 rounded-lg bg-red-50 border border-red-400 text-red-900 text-[11px] font-black cursor-pointer hover:bg-red-100"
+                      >
+                        Wyzeruj (0)
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Wins & stats */}
+                  <div className="p-3 rounded-xl bg-white border border-slate-300 space-y-2">
+                    <div className="text-xs font-black text-slate-800">Wygrane i statystyki</div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={0}
+                        max={999999}
+                        value={winsInput}
+                        onChange={(e) => setWinsInput(e.target.value)}
+                        className="flex-1 px-3 py-1.5 rounded-lg border-2 border-slate-900 bg-white text-xs font-mono-nums font-bold"
+                      />
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          updateUser(activeTarget, { wins: Math.max(0, Number(winsInput) || 0) }, `Ustawiono wygrane dla ${activeTarget}.`)
+                        }
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-black cursor-pointer hover:bg-slate-800"
+                      >
+                        Ustaw
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          updateUser(activeTarget, { addWins: Math.abs(Number(winsInput) || 0) }, `Dodano wygrane dla ${activeTarget}!`)
+                        }
+                        className="px-2 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black cursor-pointer"
+                      >
+                        +
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          updateUser(activeTarget, { addWins: -Math.abs(Number(winsInput) || 0) }, `Odebrano wygrane graczowi ${activeTarget}.`)
+                        }
+                        className="px-2 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-black cursor-pointer"
+                      >
+                        −
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Boosters */}
+                  <div className="p-3 rounded-xl bg-white border border-slate-300 space-y-2">
+                    <div className="text-xs font-black text-slate-800">Boostery (x2 monety / tarcza)</div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={0}
+                        max={9999}
+                        value={doubleCoinInput}
+                        onChange={(e) => setDoubleCoinInput(e.target.value)}
+                        title="Mecze z x2 monet"
+                        className="w-20 px-2 py-1.5 rounded-lg border-2 border-slate-900 bg-white text-xs font-mono-nums font-bold"
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        max={9999}
+                        value={shieldInput}
+                        onChange={(e) => setShieldInput(e.target.value)}
+                        title="Mecze z tarczą koronek"
+                        className="w-20 px-2 py-1.5 rounded-lg border-2 border-slate-900 bg-white text-xs font-mono-nums font-bold"
+                      />
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          updateUser(
+                            activeTarget,
+                            {
+                              doubleCoinMatches: Math.max(0, Number(doubleCoinInput) || 0),
+                              crownShieldMatches: Math.max(0, Number(shieldInput) || 0),
+                            },
+                            `Zaktualizowano boostery dla ${activeTarget}.`
+                          )
+                        }
+                        className="px-2.5 py-1.5 rounded-lg bg-blue-700 text-white text-[11px] font-black cursor-pointer hover:bg-blue-800"
+                      >
+                        Ustaw
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          updateUser(
+                            activeTarget,
+                            { doubleCoinMatches: 0, crownShieldMatches: 0 },
+                            `Usunięto boostery dla ${activeTarget}.`
+                          )
+                        }
+                        className="px-2 py-1.5 rounded-lg bg-red-50 border border-red-400 text-red-900 text-[11px] font-black cursor-pointer"
+                      >
+                        0
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Fighters & Skins Add / Remove */}
+                <div className="p-3 rounded-xl bg-white border border-slate-300 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-black text-slate-800">
+                      Postacie i skiny (znak ✓ = gracz już to ma)
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          updateUser(activeTarget, { grantAllFighters: true }, `Nadano wszystkie postacie dla ${activeTarget}!`)
+                        }
+                        className="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-black cursor-pointer"
+                      >
+                        + Wszystkie postacie
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          updateUser(activeTarget, { resetFighters: true }, `Cofnięto postacie i skiny ${activeTarget} do startowych.`)
+                        }
+                        className="px-2 py-1 rounded-lg bg-red-50 border border-red-400 text-red-900 text-[10px] font-black cursor-pointer"
+                      >
+                        − Reset postaci
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="space-y-1.5">
+                      <select
+                        value={grantFighterId}
+                        onChange={(e) => setGrantFighterId(e.target.value)}
+                        className="w-full px-2.5 py-2 rounded-lg border-2 border-slate-900 bg-white text-xs font-bold"
+                      >
+                        {FIGHTERS.map((f) => {
+                          const owned = activeAccount?.unlockedFighters?.includes(f.id);
+                          return (
+                            <option key={f.id} value={f.id}>
+                              {owned ? '✓ ' : ''}{f.name}
+                            </option>
+                          );
+                        })}
+                      </select>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() =>
+                            updateUser(
+                              activeTarget,
+                              { grantFighterId },
+                              `Dodano postać ${selectedFighterDef.name} graczowi ${activeTarget}!`
+                            )
+                          }
+                          className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black cursor-pointer hover:bg-emerald-700"
+                        >
+                          + Dodaj postać
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() =>
+                            updateUser(
+                              activeTarget,
+                              { removeFighterId: grantFighterId },
+                              `Usunięto postać ${selectedFighterDef.name} graczowi ${activeTarget}.`
+                            )
+                          }
+                          className="flex-1 px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-black cursor-pointer hover:bg-red-700"
+                        >
+                          − Usuń postać
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <select
+                        value={grantSkinId}
+                        onChange={(e) => setGrantSkinId(e.target.value)}
+                        className="w-full px-2.5 py-2 rounded-lg border-2 border-slate-900 bg-white text-xs font-bold"
+                      >
+                        {selectedFighterDef.skins.map((s) => {
+                          const owned = activeAccount?.unlockedSkins?.[grantFighterId]?.includes(s.id);
+                          return (
+                            <option key={s.id} value={s.id}>
+                              {owned ? '✓ ' : ''}{s.name} ({s.rarity})
+                            </option>
+                          );
+                        })}
+                      </select>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() =>
+                            updateUser(
+                              activeTarget,
+                              { grantFighterId, grantSkin: { fighterId: grantFighterId, skinId: grantSkinId } },
+                              `Dodano skin graczowi ${activeTarget}!`
+                            )
+                          }
+                          className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black cursor-pointer hover:bg-emerald-700"
+                        >
+                          + Dodaj skin
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() =>
+                            updateUser(
+                              activeTarget,
+                              { removeSkin: { fighterId: grantFighterId, skinId: grantSkinId } },
+                              `Usunięto skin graczowi ${activeTarget}.`
+                            )
+                          }
+                          className="flex-1 px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-black cursor-pointer hover:bg-red-700"
+                        >
+                          − Usuń skin
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Per-fighter level, crowns & all skins shortcuts */}
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
+                    <div className="flex items-center gap-1">
+                      <span className="text-[11px] font-bold text-slate-600">Poz.:</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={10}
+                        value={fighterLevelInput}
+                        onChange={(e) => setFighterLevelInput(e.target.value)}
+                        className="w-12 px-1.5 py-1 rounded border border-slate-900 text-xs font-mono-nums font-bold"
+                      />
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          updateUser(
+                            activeTarget,
+                            { setFighterLevel: { fighterId: grantFighterId, level: Number(fighterLevelInput) || 1 } },
+                            `Ustawiono poziom ${selectedFighterDef.name} dla ${activeTarget}.`
+                          )
+                        }
+                        className="px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-black cursor-pointer"
+                      >
+                        Ustaw
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span className="text-[11px] font-bold text-slate-600">Kor.:</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={99999}
+                        value={fighterCrownInput}
+                        onChange={(e) => setFighterCrownInput(e.target.value)}
+                        className="w-16 px-1.5 py-1 rounded border border-slate-900 text-xs font-mono-nums font-bold"
+                      />
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          updateUser(
+                            activeTarget,
+                            { setFighterCrowns: { fighterId: grantFighterId, crowns: Number(fighterCrownInput) || 0 } },
+                            `Ustawiono koronki ${selectedFighterDef.name} dla ${activeTarget}.`
+                          )
+                        }
+                        className="px-2 py-1 rounded bg-blue-700 text-white text-[10px] font-black cursor-pointer"
+                      >
+                        Ustaw
+                      </button>
+                    </div>
                     <button
                       type="button"
                       disabled={busyAction}
                       onClick={() =>
                         updateUser(
                           activeTarget,
-                          { setAllCrowns: Number(crownInput) || 0 },
-                          `Ustawiono koronki wszystkich postaci dla ${activeTarget}.`
+                          { grantAllSkinsForFighter: grantFighterId },
+                          `Dodano wszystkie skiny ${selectedFighterDef.name} dla ${activeTarget}!`
                         )
                       }
-                      className="px-3 py-2 rounded-lg bg-blue-700 text-white border-2 border-slate-900 text-xs font-black cursor-pointer hover:bg-blue-800"
+                      className="px-2 py-1 rounded bg-emerald-50 border border-emerald-500 text-emerald-900 text-[10px] font-black cursor-pointer"
                     >
-                      Ustaw koronki
+                      + Wszystkie skiny tej postaci
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyAction}
+                      onClick={() =>
+                        updateUser(
+                          activeTarget,
+                          { removeAllSkinsForFighter: grantFighterId },
+                          `Usunięto dodatkowe skiny ${selectedFighterDef.name} dla ${activeTarget}.`
+                        )
+                      }
+                      className="px-2 py-1 rounded bg-red-50 border border-red-400 text-red-900 text-[10px] font-black cursor-pointer"
+                    >
+                      − Usuń skiny tej postaci
                     </button>
                   </div>
                 </div>
 
-                {/* Specific fighter / skin grant */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-300">
-                  <select
-                    value={grantFighterId}
-                    onChange={(e) => setGrantFighterId(e.target.value)}
-                    className="px-2.5 py-2 rounded-lg border-2 border-slate-900 bg-white text-xs font-bold"
-                  >
-                    {FIGHTERS.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.name}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={grantSkinId}
-                    onChange={(e) => setGrantSkinId(e.target.value)}
-                    className="px-2.5 py-2 rounded-lg border-2 border-slate-900 bg-white text-xs font-bold"
-                  >
-                    {selectedFighterDef.skins.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} ({s.rarity})
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    disabled={busyAction}
-                    onClick={() =>
-                      updateUser(
-                        activeTarget,
-                        { grantFighterId, grantSkin: { fighterId: grantFighterId, skinId: grantSkinId } },
-                        `Nadano postać i skin graczowi ${activeTarget}!`
-                      )
-                    }
-                    className="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-black cursor-pointer hover:bg-slate-800"
-                  >
-                    Nadaj postać + skin
-                  </button>
+                {/* Weapons & Emotes Add / Remove */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="p-3 rounded-xl bg-white border border-slate-300 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-black text-slate-800">Bronie</span>
+                      <div className="flex gap-1">
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() => updateUser(activeTarget, { grantAllWeapons: true }, `Dodano wszystkie bronie dla ${activeTarget}!`)}
+                          className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-500 text-emerald-900 text-[10px] font-black cursor-pointer"
+                        >
+                          Wszystkie
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() => updateUser(activeTarget, { resetWeapons: true }, `Cofnięto bronie ${activeTarget} do startowej.`)}
+                          className="px-1.5 py-0.5 rounded bg-red-50 border border-red-400 text-red-900 text-[10px] font-black cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      </div>
+                    </div>
+                    <select
+                      value={selectedWeaponId}
+                      onChange={(e) => setSelectedWeaponId(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-lg border-2 border-slate-900 bg-white text-xs font-bold"
+                    >
+                      {WEAPONS.map((w) => {
+                        const owned = activeAccount?.unlockedWeapons?.includes(w.id);
+                        return (
+                          <option key={w.id} value={w.id}>
+                            {owned ? '✓ ' : ''}{w.name}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() => updateUser(activeTarget, { grantWeaponId: selectedWeaponId }, `Dodano broń graczowi ${activeTarget}!`)}
+                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black cursor-pointer"
+                      >
+                        + Dodaj
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() => updateUser(activeTarget, { removeWeaponId: selectedWeaponId }, `Usunięto broń graczowi ${activeTarget}.`)}
+                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-black cursor-pointer"
+                      >
+                        − Usuń
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-white border border-slate-300 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-black text-slate-800">Emotki</span>
+                      <div className="flex gap-1">
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() => updateUser(activeTarget, { grantAllEmotes: true }, `Dodano wszystkie emotki dla ${activeTarget}!`)}
+                          className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-500 text-emerald-900 text-[10px] font-black cursor-pointer"
+                        >
+                          Wszystkie
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() => updateUser(activeTarget, { resetEmotes: true }, `Cofnięto emotki ${activeTarget} do startowej.`)}
+                          className="px-1.5 py-0.5 rounded bg-red-50 border border-red-400 text-red-900 text-[10px] font-black cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      </div>
+                    </div>
+                    <select
+                      value={selectedEmoteId}
+                      onChange={(e) => setSelectedEmoteId(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-lg border-2 border-slate-900 bg-white text-xs font-bold"
+                    >
+                      {EMOTES.map((em) => {
+                        const owned = activeAccount?.unlockedEmotes?.includes(em.id);
+                        return (
+                          <option key={em.id} value={em.id}>
+                            {owned ? '✓ ' : ''}{em.name}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() => updateUser(activeTarget, { grantEmoteId: selectedEmoteId }, `Dodano emotkę graczowi ${activeTarget}!`)}
+                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black cursor-pointer"
+                      >
+                        + Dodaj
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() => updateUser(activeTarget, { removeEmoteId: selectedEmoteId }, `Usunięto emotkę graczowi ${activeTarget}.`)}
+                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-black cursor-pointer"
+                      >
+                        − Usuń
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2 pt-2">
+                {/* Quick batch actions & resets */}
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-300">
                   <button
                     type="button"
                     disabled={busyAction}
@@ -524,9 +1054,9 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                         `Nadano wszystkie skiny Doublemarka dla ${activeTarget}!`
                       )
                     }
-                    className="px-3 py-1.5 rounded-lg bg-white border-2 border-slate-900 text-xs font-black hover:bg-amber-50 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-white border-2 border-slate-900 text-[11px] font-black hover:bg-amber-50 cursor-pointer"
                   >
-                    Wszystkie skiny Doublemarka
+                    + Wszystkie skiny Doublemarka
                   </button>
                   <button
                     type="button"
@@ -534,9 +1064,19 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                     onClick={() =>
                       updateUser(activeTarget, { maxLevels: true }, `Ustawiono poziom 10 wszystkim postaciom ${activeTarget}!`)
                     }
-                    className="px-3 py-1.5 rounded-lg bg-white border-2 border-slate-900 text-xs font-black hover:bg-amber-50 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-white border-2 border-slate-900 text-[11px] font-black hover:bg-amber-50 cursor-pointer"
                   >
-                    Poziom 10 dla wszystkich
+                    Poz. 10 wszystkim
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyAction}
+                    onClick={() =>
+                      updateUser(activeTarget, { resetLevels: true }, `Cofnięto poziomy wszystkich postaci ${activeTarget} do 1.`)
+                    }
+                    className="px-2.5 py-1.5 rounded-lg bg-white border border-red-400 text-red-900 text-[11px] font-black hover:bg-red-50 cursor-pointer"
+                  >
+                    Poz. 1 wszystkim
                   </button>
                   <button
                     type="button"
@@ -544,7 +1084,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                     onClick={() =>
                       updateUser(activeTarget, { resetDaily: true }, `Zresetowano zadania dzienne dla ${activeTarget}.`)
                     }
-                    className="px-3 py-1.5 rounded-lg bg-white border-2 border-slate-900 text-xs font-black hover:bg-amber-50 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-400 text-[11px] font-bold hover:bg-slate-100 cursor-pointer"
                   >
                     Reset dziennych
                   </button>
@@ -554,10 +1094,65 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                     onClick={() =>
                       updateUser(activeTarget, { resetWeekly: true }, `Zresetowano zadania tygodniowe dla ${activeTarget}.`)
                     }
-                    className="px-3 py-1.5 rounded-lg bg-white border-2 border-slate-900 text-xs font-black hover:bg-amber-50 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-400 text-[11px] font-bold hover:bg-slate-100 cursor-pointer"
                   >
                     Reset tygodniowych
                   </button>
+                  <button
+                    type="button"
+                    disabled={busyAction}
+                    onClick={() =>
+                      updateUser(activeTarget, { resetPass: true }, `Zresetowano karnet dla ${activeTarget}.`)
+                    }
+                    className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-400 text-[11px] font-bold hover:bg-slate-100 cursor-pointer"
+                  >
+                    Reset karnetu
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyAction}
+                    onClick={() =>
+                      updateUser(activeTarget, { resetStats: true }, `Wyzerowano statystyki dla ${activeTarget}.`)
+                    }
+                    className="px-2.5 py-1.5 rounded-lg bg-white border border-red-400 text-red-900 text-[11px] font-bold hover:bg-red-50 cursor-pointer"
+                  >
+                    Reset statystyk
+                  </button>
+                  {!confirmFullReset ? (
+                    <button
+                      type="button"
+                      disabled={busyAction}
+                      onClick={() => setConfirmFullReset(true)}
+                      className="px-2.5 py-1.5 rounded-lg bg-red-100 border-2 border-red-600 text-red-950 text-[11px] font-black hover:bg-red-200 cursor-pointer"
+                    >
+                      Wyczyść całe konto
+                    </button>
+                  ) : (
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() => {
+                          setConfirmFullReset(false);
+                          updateUser(
+                            activeTarget,
+                            { resetAccountSave: true },
+                            `Wyczyszczono cały postęp konta ${activeTarget}.`
+                          );
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-red-700 text-white border-2 border-slate-900 text-[11px] font-black cursor-pointer"
+                      >
+                        Potwierdź reset {activeTarget}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmFullReset(false)}
+                        className="px-2 py-1.5 rounded-lg bg-white border border-slate-400 text-[11px] font-bold cursor-pointer"
+                      >
+                        Anuluj
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </>
