@@ -77,14 +77,68 @@ const authSessions = new Map<string, AuthSessionRecord>();
 const authRateLimits = new Map<string, { count: number; resetAt: number }>();
 let serverConfig: ServerConfig = { ...DEFAULT_SERVER_CONFIG };
 
-const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim();
-const SUPABASE_SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-const supabase: SupabaseClient | null =
-  SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
-    ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+function normalizeSupabaseUrl(raw: string): string | null {
+  let cleaned = raw.trim().replace(/^['"]|['"]$/g, '').trim();
+  if (!cleaned) return null;
+  if (/^SUPABASE_URL\s*=/i.test(cleaned)) {
+    cleaned = cleaned.replace(/^SUPABASE_URL\s*=\s*/i, '').trim().replace(/^['"]|['"]$/g, '').trim();
+  }
+  if (/^[a-z0-9-]+\.supabase\.co\/?$/i.test(cleaned)) {
+    cleaned = `https://${cleaned}`;
+  }
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    if (parsed.hostname.toLowerCase() === 'mcp.supabase.com') {
+      return null;
+    }
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+const RAW_SUPABASE_URL = (process.env.SUPABASE_URL || '').trim();
+const RAW_SUPABASE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '')
+  .trim()
+  .replace(/^['"]|['"]$/g, '')
+  .trim();
+const SUPABASE_URL = normalizeSupabaseUrl(RAW_SUPABASE_URL);
+const SUPABASE_SERVICE_ROLE_KEY = RAW_SUPABASE_KEY;
+
+let supabase: SupabaseClient | null = null;
+let supabaseStatus: 'supabase' | 'supabase-error' | 'local-file' = 'local-file';
+let supabaseLastError: string | null = null;
+
+if (RAW_SUPABASE_URL || RAW_SUPABASE_KEY) {
+  if (!SUPABASE_URL) {
+    supabaseStatus = 'supabase-error';
+    supabaseLastError = 'invalid-supabase-url';
+    console.warn(
+      'Invalid SUPABASE_URL — expected https://<project-ref>.supabase.co. Falling back to local .data/accounts.json store.'
+    );
+  } else if (!SUPABASE_SERVICE_ROLE_KEY) {
+    supabaseStatus = 'supabase-error';
+    supabaseLastError = 'missing-service-role-key';
+    console.warn(
+      'Missing SUPABASE_SERVICE_ROLE_KEY. Falling back to local .data/accounts.json store.'
+    );
+  } else {
+    try {
+      supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
         auth: { persistSession: false, autoRefreshToken: false },
-      })
-    : null;
+      });
+      supabaseStatus = 'supabase';
+    } catch (err) {
+      supabase = null;
+      supabaseStatus = 'supabase-error';
+      supabaseLastError = 'invalid-supabase-config';
+      console.error('Failed to initialize Supabase client — falling back to local store:', err);
+    }
+  }
+}
 
 const AUTH_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const USERNAME_RE = /^[a-zA-Z0-9._-]{3,24}$/;
@@ -389,7 +443,10 @@ function persistServerConfig(): void {
 
 async function loadAccountsStoreFromSupabase(): Promise<void> {
   if (!supabase) {
-    console.log('Supabase not configured — using local .data/accounts.json store.');
+    if (!supabaseLastError) {
+      supabaseStatus = 'local-file';
+      console.log('Supabase not configured — using local .data/accounts.json store.');
+    }
     return;
   }
   try {
@@ -397,9 +454,14 @@ async function loadAccountsStoreFromSupabase(): Promise<void> {
       .from('game_accounts')
       .select('*');
     if (accErr) {
+      supabaseStatus = 'supabase-error';
+      supabaseLastError = 'load-accounts-failed';
       console.error('Supabase load game_accounts failed:', accErr.message);
       return;
     }
+
+    supabaseStatus = 'supabase';
+    supabaseLastError = null;
 
     if (Array.isArray(accRows) && accRows.length > 0) {
       accounts.clear();
@@ -414,6 +476,8 @@ async function loadAccountsStoreFromSupabase(): Promise<void> {
         .from('game_accounts')
         .upsert(seedRows, { onConflict: 'username_lower' });
       if (seedErr) {
+        supabaseStatus = 'supabase-error';
+        supabaseLastError = 'seed-accounts-failed';
         console.error('Supabase initial account seed failed:', seedErr.message);
       } else {
         console.log(`Seeded ${seedRows.length} local account(s) into Supabase.`);
@@ -443,6 +507,8 @@ async function loadAccountsStoreFromSupabase(): Promise<void> {
       persistServerConfig();
     }
   } catch (err) {
+    supabaseStatus = 'supabase-error';
+    supabaseLastError = 'startup-sync-error';
     console.error('Supabase startup sync error:', err);
   }
 }
@@ -1359,7 +1425,14 @@ async function startServer() {
   });
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, onlinePlayers: sessions.size, activeRooms: rooms.size, activeSquads: squads.size });
+    res.json({
+      ok: true,
+      onlinePlayers: sessions.size,
+      activeRooms: rooms.size,
+      activeSquads: squads.size,
+      storage: supabaseStatus,
+      ...(supabaseLastError ? { storageError: supabaseLastError } : {}),
+    });
   });
 
   app.get('/api/auth/status', (_req, res) => {
