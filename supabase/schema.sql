@@ -28,4 +28,6 @@ alter table public.game_accounts enable row level security;
 alter table public.game_server_config enable row level security;
 
 -- Brak polityk dla ról anon/authenticated = pełna blokada dostępu z przeglądarki.
--- Backend (server.ts) łączy się wyłącznie przez SUPABASE_SERVICE_ROLE_KEY.
+-- Backend (server.ts) łączy się wyłącznie przez SUPABASE_SERVICE_ROLE_KEY (service_role / sb_secret_...).
+grant all privileges on table public.game_accounts to service_role;
+grant all privileges on table public.game_server_config to service_role;

@@ -362,7 +362,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span>Edycja piosenki na żywo</span>
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    Przesuwaj suwaki albo wybierz preset — działa na żywo (tempo i głośność także na własnych plikach).
+                    Przesuwaj suwaki albo wybierz preset — działa na żywo na muzykę gry i własne wgrane piosenki (tempo, bas, pogłos i filtr).
                   </div>
                 </div>
                 <button

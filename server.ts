@@ -111,6 +111,41 @@ const SUPABASE_SERVICE_ROLE_KEY = RAW_SUPABASE_KEY;
 let supabase: SupabaseClient | null = null;
 let supabaseStatus: 'supabase' | 'supabase-error' | 'local-file' = 'local-file';
 let supabaseLastError: string | null = null;
+let supabaseLastErrorCode: string | null = null;
+
+function classifySupabaseError(err: { code?: unknown; message?: unknown } | null | undefined): {
+  category: string;
+  code: string;
+} {
+  const rawCode = typeof err?.code === 'string' ? err.code : '';
+  const msg = typeof err?.message === 'string' ? err.message : '';
+  const safeCode = rawCode.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
+  if (
+    safeCode === '42P01' ||
+    safeCode === 'PGRST205' ||
+    /does not exist|schema cache|could not find the table/i.test(msg)
+  ) {
+    return { category: 'missing-tables', code: safeCode || 'missing-tables' };
+  }
+  if (
+    safeCode === '401' ||
+    safeCode === 'PGRST301' ||
+    /invalid api key|invalid jwt|unauthorized|jwt expired|no api key/i.test(msg)
+  ) {
+    return { category: 'invalid-supabase-key', code: safeCode || '401' };
+  }
+  if (
+    safeCode === '42501' ||
+    safeCode === '403' ||
+    /permission denied|row-level security|forbidden/i.test(msg)
+  ) {
+    return { category: 'permission-denied', code: safeCode || '403' };
+  }
+  if (/fetch failed|enotfound|econnrefused|etimedout|timeout|network/i.test(msg)) {
+    return { category: 'network-unreachable', code: safeCode || 'network' };
+  }
+  return { category: 'load-accounts-failed', code: safeCode || 'unknown' };
+}
 
 if (RAW_SUPABASE_URL || RAW_SUPABASE_KEY) {
   if (!SUPABASE_URL) {
@@ -404,7 +439,17 @@ function persistAccount(acc: AccountRecord): void {
     .from('game_accounts')
     .upsert(accountToDbRow(acc), { onConflict: 'username_lower' })
     .then(({ error }) => {
-      if (error) console.error('Supabase account upsert failed:', error.message);
+      if (error) {
+        const info = classifySupabaseError(error);
+        supabaseStatus = 'supabase-error';
+        supabaseLastError = info.category;
+        supabaseLastErrorCode = info.code;
+        console.error('Supabase account upsert failed:', info.category, info.code, error.message);
+      } else if (supabaseStatus === 'supabase-error') {
+        supabaseStatus = 'supabase';
+        supabaseLastError = null;
+        supabaseLastErrorCode = null;
+      }
     });
 }
 
@@ -416,7 +461,13 @@ function persistDeleteAccount(usernameLower: string): void {
     .delete()
     .eq('username_lower', usernameLower)
     .then(({ error }) => {
-      if (error) console.error('Supabase account delete failed:', error.message);
+      if (error) {
+        const info = classifySupabaseError(error);
+        supabaseStatus = 'supabase-error';
+        supabaseLastError = info.category;
+        supabaseLastErrorCode = info.code;
+        console.error('Supabase account delete failed:', info.category, info.code, error.message);
+      }
     });
 }
 
@@ -437,7 +488,10 @@ function persistServerConfig(): void {
       { onConflict: 'id' }
     )
     .then(({ error }) => {
-      if (error) console.error('Supabase server config upsert failed:', error.message);
+      if (error) {
+        const info = classifySupabaseError(error);
+        console.error('Supabase server config upsert failed:', info.category, info.code, error.message);
+      }
     });
 }
 
@@ -454,14 +508,17 @@ async function loadAccountsStoreFromSupabase(): Promise<void> {
       .from('game_accounts')
       .select('*');
     if (accErr) {
+      const info = classifySupabaseError(accErr);
       supabaseStatus = 'supabase-error';
-      supabaseLastError = 'load-accounts-failed';
-      console.error('Supabase load game_accounts failed:', accErr.message);
+      supabaseLastError = info.category;
+      supabaseLastErrorCode = info.code;
+      console.error('Supabase load game_accounts failed:', info.category, info.code, accErr.message);
       return;
     }
 
     supabaseStatus = 'supabase';
     supabaseLastError = null;
+    supabaseLastErrorCode = null;
 
     if (Array.isArray(accRows) && accRows.length > 0) {
       accounts.clear();
@@ -476,9 +533,11 @@ async function loadAccountsStoreFromSupabase(): Promise<void> {
         .from('game_accounts')
         .upsert(seedRows, { onConflict: 'username_lower' });
       if (seedErr) {
+        const info = classifySupabaseError(seedErr);
         supabaseStatus = 'supabase-error';
-        supabaseLastError = 'seed-accounts-failed';
-        console.error('Supabase initial account seed failed:', seedErr.message);
+        supabaseLastError = info.category;
+        supabaseLastErrorCode = info.code;
+        console.error('Supabase initial account seed failed:', info.category, info.code, seedErr.message);
       } else {
         console.log(`Seeded ${seedRows.length} local account(s) into Supabase.`);
       }
@@ -1431,7 +1490,9 @@ async function startServer() {
       activeRooms: rooms.size,
       activeSquads: squads.size,
       storage: supabaseStatus,
+      accountsCount: accounts.size,
       ...(supabaseLastError ? { storageError: supabaseLastError } : {}),
+      ...(supabaseLastErrorCode ? { storageErrorCode: supabaseLastErrorCode } : {}),
     });
   });
 

@@ -56,6 +56,8 @@ const customTrackUrls: Record<'lobby' | 'battle', string | null> = {
   battle: null,
 };
 let customAudioEl: HTMLAudioElement | null = null;
+let customMediaSource: MediaElementAudioSourceNode | null = null;
+let customMediaConnected = false;
 let activeCustomSlot: 'lobby' | 'battle' | null = null;
 let activeCustomUrl: string | null = null;
 let pendingCustomPlay = false;
@@ -239,13 +241,38 @@ function ensureCustomAudioEl(): HTMLAudioElement | null {
     customAudioEl = new Audio();
     customAudioEl.loop = true;
     customAudioEl.preload = 'auto';
-    customAudioEl.volume = clamp01(settings.musicVolume * 0.82);
+    customAudioEl.crossOrigin = 'anonymous';
+    customAudioEl.volume = customMediaConnected ? 1.0 : clamp01(settings.musicVolume * 0.82);
   }
   return customAudioEl;
 }
 
+function connectCustomAudioToBus(el: HTMLAudioElement): void {
+  if (customMediaConnected && customMediaSource) {
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    el.volume = 1.0;
+    return;
+  }
+  const ctx = getCtx();
+  if (!ctx || !musicGain) return;
+  try {
+    if (!customMediaSource) {
+      customMediaSource = ctx.createMediaElementSource(el);
+      customMediaSource.connect(musicGain);
+    }
+    customMediaConnected = true;
+    el.volume = 1.0;
+    syncGains();
+  } catch {
+    customMediaConnected = false;
+    el.volume = clamp01(settings.musicVolume * 0.82);
+  }
+}
+
 function applyCustomPlaybackStyle(el: HTMLAudioElement): void {
-  el.volume = clamp01(settings.musicVolume * 0.82);
+  el.volume = customMediaConnected ? 1.0 : clamp01(settings.musicVolume * 0.82);
   const rate = clampSpeed(settings.musicSpeed);
   try {
     // Allow natural vinyl/tape pitch shift whenever speed differs noticeably from 1.0x
@@ -309,6 +336,8 @@ export function resumeAudioIfNeeded(): void {
     audioCtx.resume().catch(() => {});
   }
   if (pendingCustomPlay && customAudioEl && settings.musicEnabled && !bgMusicHeld && customTrackUrls[bgMusicMode]) {
+    connectCustomAudioToBus(customAudioEl);
+    applyCustomPlaybackStyle(customAudioEl);
     customAudioEl
       .play()
       .then(() => {
@@ -813,6 +842,8 @@ function startActiveBgPlayback(forceRestart = false): void {
     stopSynthLoop();
     const el = ensureCustomAudioEl();
     if (!el) return;
+    connectCustomAudioToBus(el);
+    syncGains();
     applyCustomPlaybackStyle(el);
     if (activeCustomUrl !== customUrl || activeCustomSlot !== bgMusicMode) {
       activeCustomUrl = customUrl;
