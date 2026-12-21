@@ -541,6 +541,8 @@ async function loadAccountsStoreFromSupabase(): Promise<void> {
       } else {
         console.log(`Seeded ${seedRows.length} local account(s) into Supabase.`);
       }
+    } else {
+      console.log('Connected to Supabase (storage=supabase, 0 accounts yet).');
     }
 
     const { data: cfgRow, error: cfgErr } = await supabase
@@ -2933,7 +2935,11 @@ async function startServer() {
   }
 
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server listening on http://localhost:${PORT}`);
+    console.log(
+      `Server listening on http://localhost:${PORT} (storage=${supabaseStatus}${
+        supabaseLastError ? `, error=${supabaseLastError}` : ''
+      })`
+    );
   });
 }
 
