@@ -119,14 +119,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               )}
             </div>
             <div>
-              <h2 className="text-base font-black text-slate-900 leading-tight">
+              <h2 className="text-base font-black text-slate-950 leading-tight">
                 {effectiveMode === 'claim-admin'
                   ? 'Konfiguracja konta Admina'
                   : effectiveMode === 'register'
                     ? 'Nowe konto w zeszycie'
                     : 'Zaloguj się'}
               </h2>
-              <p className="text-xs font-semibold text-slate-800">
+              <p className="text-xs font-semibold text-slate-900">
                 {effectiveMode === 'claim-admin'
                   ? 'Jednorazowe ustawienie nazwy i hasła administratora'
                   : 'Nazwa konta + hasło · zapis w chmurze gry'}

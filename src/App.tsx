@@ -387,6 +387,88 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const RESTORE_KEY = 'bitwa_w_zeszycie_aistudio_restore_tobias65g_v1';
+    try {
+      const host = window.location.hostname || '';
+      const isAiStudioOnly =
+        host.includes('ais-dev-') ||
+        host.includes('ais-pre-') ||
+        host === 'localhost' ||
+        host === '127.0.0.1';
+      if (!isAiStudioOnly || authTokenRef.current || localStorage.getItem(RESTORE_KEY)) {
+        return;
+      }
+
+      const cur = saveRef.current;
+      const curCrowns = getTotalCrowns(cur);
+
+      const backupRaw = localStorage.getItem('bitwa_w_zeszycie_save_backup_v1');
+      if (backupRaw) {
+        try {
+          const parsedBackup = normalizePlayerSave(JSON.parse(backupRaw) as PlayerSaveData);
+          if (getTotalCrowns(parsedBackup) > curCrowns) {
+            const restored = { ...parsedBackup, settings: cur.settings };
+            savePlayerSave(restored);
+            setSave(restored);
+            localStorage.setItem(RESTORE_KEY, 'backup');
+            pushToast('Przywrócono kopię lokalnego zapisu w AI Studio!');
+            return;
+          }
+        } catch {
+          // Fall back to Tobias65g profile reconstruction below
+        }
+      }
+
+      if (curCrowns >= 50) {
+        localStorage.setItem(RESTORE_KEY, 'skipped');
+        return;
+      }
+
+      const reconstructed = applyAccountGrants(
+        normalizePlayerSave({
+          ...cur,
+          playerId: 'p-c1df7e6b9a92',
+          nickname: 'Tobias65g',
+          friendCode: 'ANTEK-GY6E',
+          coins: Math.max(cur.coins || 0, 1200),
+          selectedFighterId: 'doublemark',
+          unlockedFighters: Array.from(new Set([...(cur.unlockedFighters || ['woren']), 'woren', 'doublemark'])),
+          unlockedWeapons: Array.from(
+            new Set([...(cur.unlockedWeapons || ['olowek-hb']), 'olowek-hb', 'gumka-pancerna'])
+          ),
+          equippedWeapons: {
+            ...(cur.equippedWeapons || {}),
+            doublemark: 'gumka-pancerna',
+          },
+          equippedSkins: {
+            ...(cur.equippedSkins || {}),
+            woren: cur.equippedSkins?.woren || 'default',
+            doublemark: 'doublemark-hyper',
+          },
+          fighterLevels: {
+            ...(cur.fighterLevels || {}),
+            woren: Math.max(4, cur.fighterLevels?.woren || 1),
+            doublemark: 10,
+          },
+          fighterCrowns: {
+            ...(cur.fighterCrowns || {}),
+            woren: Math.max(90, cur.fighterCrowns?.woren || 0),
+            doublemark: Math.max(260, cur.fighterCrowns?.doublemark || 0),
+          },
+          settings: cur.settings,
+        })
+      );
+
+      savePlayerSave(reconstructed);
+      setSave(reconstructed);
+      localStorage.setItem(RESTORE_KEY, '1');
+      pushToast('Przywrócono lokalny zapis Tobias65g (Doublemark Poz. 10, 350 koronek — tylko AI Studio).');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [pushToast]);
+
   const updateSave = useCallback(
     (updater: (prev: PlayerSaveData) => PlayerSaveData) => {
       setSave((prev) => {
@@ -950,6 +1032,19 @@ export default function App() {
     }
     if (serverSave) {
       const normalized = normalizePlayerSave(serverSave);
+      try {
+        const cur = saveRef.current;
+        const sumCrowns = (s: PlayerSaveData) =>
+          Object.values(s.fighterCrowns || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+        const curScore = sumCrowns(cur) * 100 + (cur.unlockedFighters?.length || 0) * 10 + (cur.coins || 0);
+        const nextScore =
+          sumCrowns(normalized) * 100 + (normalized.unlockedFighters?.length || 0) * 10 + (normalized.coins || 0);
+        if (curScore > nextScore) {
+          localStorage.setItem('bitwa_w_zeszycie_save_backup_v1', JSON.stringify(cur));
+        }
+      } catch {
+        // Ignore storage quota errors
+      }
       setSave(normalized);
       savePlayerSave(normalized);
     }
@@ -2154,7 +2249,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => sendWs({ type: 'queue:leave' })}
-                        className="py-3 px-4 bg-amber-100 border-2 border-slate-900 text-slate-950 rounded-xl font-extrabold text-sm hover:bg-amber-200 inline-flex items-center justify-center gap-2 cursor-pointer shadow-[3px_3px_0px_#b45309]"
+                        className="py-3 px-4 bg-amber-100 border-2 border-slate-900 text-amber-950 rounded-xl font-extrabold text-sm hover:bg-amber-200 inline-flex items-center justify-center gap-2 cursor-pointer shadow-[3px_3px_0px_#b45309]"
                       >
                         <span>Szukam... (Anuluj)</span>
                       </button>

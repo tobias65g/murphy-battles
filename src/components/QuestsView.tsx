@@ -306,10 +306,10 @@ export const QuestsView: React.FC<QuestsViewProps> = ({
               <Gift className="w-5 h-5 text-emerald-700" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-black text-slate-900">
+              <div className={`text-sm font-black ${canClaimWeeklyBonus ? 'text-slate-950' : 'text-slate-900'}`}>
                 Premia Tygodnia: +{WEEKLY_BONUS_COINS} monet
               </div>
-              <div className="text-xs text-slate-700 font-medium">
+              <div className={`text-xs font-medium ${canClaimWeeklyBonus ? 'text-slate-900/90' : 'text-slate-700'}`}>
                 {weekly.bonusClaimed
                   ? 'Zgarnąłeś premię tego tygodnia! Nowy zestaw w poniedziałek.'
                   : allWeeklyClaimed

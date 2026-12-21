@@ -275,7 +275,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 bg-slate-900 text-white border-b-2 border-slate-900 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-amber-300 border-2 border-white flex items-center justify-center text-slate-900">
+            <div className="w-9 h-9 rounded-lg bg-amber-300 border-2 border-white flex items-center justify-center text-slate-950">
               <Shield className="w-5 h-5" />
             </div>
             <div>
@@ -544,7 +544,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                         onClick={() =>
                           updateUser(activeTarget, { coins: Math.max(0, Number(coinInput) || 0) }, `Ustawiono monety dla ${activeTarget}.`)
                         }
-                        className="px-2.5 py-1.5 rounded-lg bg-amber-300 border border-slate-900 text-[11px] font-black cursor-pointer hover:bg-amber-400"
+                        className="px-2.5 py-1.5 rounded-lg bg-amber-300 border border-slate-900 text-slate-950 text-[11px] font-black cursor-pointer hover:bg-amber-400"
                       >
                         Ustaw
                       </button>

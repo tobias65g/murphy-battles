@@ -164,7 +164,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               }}
               className={`w-full py-2.5 px-4 rounded-xl border-2 text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
                 showChangePw
-                  ? 'bg-amber-300 border-slate-900 text-slate-900'
+                  ? 'bg-amber-300 border-slate-900 text-slate-950'
                   : 'bg-white border-slate-900 text-slate-900 hover:bg-amber-50'
               }`}
             >
